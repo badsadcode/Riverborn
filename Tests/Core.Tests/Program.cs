@@ -22,5 +22,7 @@ Check("Trees stand on dry ground", Enumerable.Range(0, TestBank.TreeCount).All(i
 Check("The river channel is wet", !float.IsNaN(TestBank.Water(0, TestBank.RiverZ)));
 Check("Rand stays in [0, 1)", Enumerable.Range(0, 10000).All(i => TestBank.Rand(i, 3) is >= 0f and < 1f));
 
+RiverTests.All(Check);
+
 Console.WriteLine(failed == 0 ? "All tests passed." : $"{failed} test(s) failed.");
 return failed == 0 ? 0 : 1;
