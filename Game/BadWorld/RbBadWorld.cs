@@ -79,7 +79,10 @@ public static class RbBadWorld
             var t = BadWorldGodot.ToGodot(res.Xform);
             var c = r.At(r.Project(t.Origin.X, t.Origin.Z).S);
             float radius = o.Kind == RiverCourse.ObstacleKind.Rock ? BadWorldGodot.ScaleOf(t) : o.R;
-            r.Obstacles[i] = o with { X = t.Origin.X, Z = t.Origin.Z, R = radius, DX = MathF.Sin(c.Theta), DZ = MathF.Cos(c.Theta) };
+            // A snag's trunk follows Tom's transform (its model runs along +Z from the tip to the bank).
+            var along = t.Basis.Z.Normalized();
+            var (tx, tz) = o.Kind == RiverCourse.ObstacleKind.Snag ? RiverCourse.Obstacle.Trunk(t.Origin.X, t.Origin.Z, along.X, along.Z) : (t.Origin.X, t.Origin.Z);
+            r.Obstacles[i] = o with { X = t.Origin.X, Z = t.Origin.Z, R = radius, DX = MathF.Sin(c.Theta), DZ = MathF.Cos(c.Theta), TX = tx, TZ = tz };
             if (res.Asset != AssetOf(o)) { _foreign.Add(o.Index); BadWorldOverrides.AddForeign(ObstacleId(o), res.Asset, res.Xform); }
             else _drawnAs[o.Index] = t;
         }

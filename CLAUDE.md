@@ -31,11 +31,12 @@ Studio motto #001: *code shall remain understandable to whichever AI inherits th
 ## Layout
 * `Game/Core/` — pure C# (no Godot types), tested headlessly: `RiverCourse` (meanders, depth, flow, ground, water
   level `Stage`), `RiverField` (the baked grid), `CanoeSim`, `SurfaceWaves` (mirror of the shader's waves: change
-  both together), `Vegetation` (where Tom's packs grow), `Noise`, `Quality`.
+  both together), `Timber`, `Logs`, `Landing`, `Raft` (lashing, RaftSim, Commission), `Vegetation` (where Tom's packs grow), `Noise`, `Quality`.
 * `Game/World/` — `RiverWorld` (the one seamless world: field textures, streamed ground/water chunks, far mesh),
   `VegetationStreamer` (MultiMesh blocks), `RiverProps` (rocks, snags, landing, huts), `EnvironmentRig`.
 * `Game/Shaders/` — `River.gdshader` (borrowed from River, see its header), `Terrain.gdshader`.
 * `Game/Forest/` — `ForestPlay` (Kito ashore: felling, bucking, lever, skids), `ForestViews` (stand trees, logs, skids, boom).
+* `Game/Raft/` — `RaftBuilder` (lashing in the bay), `RaftPlay` (the ride home, walkable deck, arrival).
 * `Game/Canoe/` — `CanoeNode` (sim, waves, paddle choreography), `PaddlerIK` (Kito's arms on the paddle).
 * `Game/Player/` — Kito's model. `Game/Debug/` — cameras. `Game/UI/` — HUD. `Game/Main.cs` — entry.
 * `Assets/Characters/Kito/` — `Kito.glb` + recipe. `Assets/Vegetation/` — Tom's packs (Rainforest, Riverbank Vol. 02;
@@ -43,4 +44,4 @@ Studio motto #001: *code shall remain understandable to whichever AI inherits th
 
 ## Checking a change
 * `--capture path.png` (waits for the world), `--shot=aerial|landing|side|front`, `--autopaddle=secs` (paddles upriver,
-  prints fps), `--ashore`, `--forestdemo` (fell, trim, buck, heave), `--shot=over` (the landing from above), `--novsync` (real frame rates), `--ikdebug`. G1 baseline on Tom's RTX 3080, 1600×900, High: 51–68 fps.
+  prints fps), `--ashore`, `--forestdemo` (fell, trim, buck, heave), `--loopdemo` (lash, launch, ride home at 5x, verdict), `--shot=over|ride`, `--novsync` (real frame rates), `--ikdebug`. G1 baseline on Tom's RTX 3080, 1600×900, High: 51–68 fps.

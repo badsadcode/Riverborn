@@ -41,6 +41,8 @@ public partial class ForestPlay : Node3D
     public bool Active { get; private set; }
     /// <summary>Kito asked to get back into the canoe.</summary>
     public event Action? Board;
+    /// <summary>B: build the raft in the bay.</summary>
+    public event Action? BuildRaft;
     public readonly List<LogBody> Logs = new();
     public float X, Z, Yaw;
 
@@ -130,6 +132,16 @@ public partial class ForestPlay : Node3D
         Tell("arrive", "The great trees with a pale blaze cut in the bark are worth taking. Walk up to one (W A S D) to look it over.", 8);
     }
 
+    /// <summary>Back in control where Kito was (after the raft-building view).</summary>
+    public void Resume()
+    {
+        Active = true;
+        _kito.Visible = true;
+        Camera.FollowHeading = false; Camera.Target = _kito; Camera.Distance = 5.5f; Camera.OrbitPitch = -0.35f;
+        Camera.SetYaw(Yaw);
+        Input.MouseMode = Input.MouseModeEnum.Captured;
+    }
+
     public void Leave()
     {
         Active = false;
@@ -161,7 +173,7 @@ public partial class ForestPlay : Node3D
             if (e.Kind == LogEventKind.Splash)
             {
                 Burst(new Vector3(e.Log.X, L.Eta + 0.2f, e.Log.Z), new Color(0.8f, 0.85f, 0.8f), 70, 2.5f);
-                Tell("afloat", "Afloat! The boom keeps the logs in the bay. Building the raft comes in G3.", 7);
+                Tell("afloat", "Afloat! The boom keeps the logs in the bay. When you have a few, press B by the bay to build the raft.", 7);
             }
             else if (e.Kind == LogEventKind.Sink)
                 Hud.Hint("Gone to the bottom: ebony is heavier than water. Worth a fortune, but it can't be floated home.", 7);
@@ -400,6 +412,7 @@ public partial class ForestPlay : Node3D
                 case Key.Key1: _tool = Tool.Axe; break;
                 case Key.Key2: _tool = Tool.Lever; break;
                 case Key.F: SkidAction(); break;
+                case Key.B: BuildRaft?.Invoke(); break;
                 case Key.E:
                     if (NearCanoe) Board?.Invoke();
                     else Hud.Hint("The canoe is drawn up on the bank downstream of the chute (E beside it).", 4);
@@ -441,6 +454,7 @@ public partial class ForestPlay : Node3D
 
     public override void _Process(double delta)
     {
+        foreach (var v in _logViews.Values) v.Sync(); // logs live on when Kito isn't here (afloat, on the raft)
         if (!Active) return;
         float g = World.Course.GroundAt(X, Z);
         _kito.Position = new Vector3(X, g, Z);
@@ -484,7 +498,6 @@ public partial class ForestPlay : Node3D
         }
         else _cutMark.Visible = false;
 
-        foreach (var v in _logViews.Values) v.Sync();
         int afloat = Logs.Count(l => l.State == LogState.Float), ashore = Logs.Count(l => l.State == LogState.Land && !l.Crown);
         Hud.SetPanel($"Tool: {(_tool == Tool.Axe ? "axe" : "lever")} (Q) · skids carried: {_carried} · logs ashore {ashore}, afloat {afloat}");
         string focusText = _focus switch
@@ -548,6 +561,14 @@ public partial class ForestPlay : Node3D
     }
 
     public void DemoHeave(float strain) { FindFocus(); Heave(strain); }
+
+    /// <summary>For scripted tests: a log already afloat (as if rolled down the chute).</summary>
+    public void DemoAddFloating(LogBody log)
+    {
+        log.State = LogState.Float;
+        Logs.Add(log);
+        AddLogView(log);
+    }
 
     /// <summary>For scripted tests: Kito stands at (x, z) facing (yaw), as if he had walked there.</summary>
     public void Teleport(float x, float z, float yaw) { X = x; Z = z; Yaw = yaw; }

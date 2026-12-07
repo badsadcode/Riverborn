@@ -100,7 +100,10 @@ public sealed class CanoeSim
             float px = X + fx * a + rx * b, pz = Z + fz * a + rz * b;
             if (env.DepthAt(px, pz) < 0.35f) return true;
             foreach (var o in env.Obstacles)
-                if (MathF.Sqrt((px - o.X) * (px - o.X) + (pz - o.Z) * (pz - o.Z)) < o.R + 0.3f) return true;
+            {
+                var (nx, nz) = o.Nearest(px, pz);
+                if (MathF.Sqrt((px - nx) * (px - nx) + (pz - nz) * (pz - nz)) < o.SolidR + 0.3f) return true;
+            }
         }
         return false;
     }
@@ -230,8 +233,9 @@ public sealed class CanoeSim
         foreach (float a in new[] { -2.2f, 0f, 2.2f })
         {
             float px = X + fx * a, pz = Z + fz * a;
-            float dx = px - o.X, dz = pz - o.Z;
-            float d = MathF.Sqrt(dx * dx + dz * dz), min = o.R + 0.45f;
+            var (ox, oz) = o.Nearest(px, pz);
+            float dx = px - ox, dz = pz - oz;
+            float d = MathF.Sqrt(dx * dx + dz * dz), min = o.SolidR + 0.45f;
             if (d >= min || d <= 1e-4f) continue;
             float nx = dx / d, nz = dz / d;
             X += nx * (min - d); Z += nz * (min - d);

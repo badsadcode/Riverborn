@@ -83,6 +83,41 @@ public partial class Hud : CanvasLayer
         return l;
     }
 
+    private PanelContainer? _card;
+
+    /// <summary>A card in the middle of the screen (a commission, the elder's verdict). Enter or Space closes it.</summary>
+    public void Card(string title, string body, string footer = "Enter: continue")
+    {
+        _card?.QueueFree();
+        _card = new PanelContainer();
+        var style = new StyleBoxFlat { BgColor = new Color(0.16f, 0.11f, 0.07f, 0.93f), BorderColor = new Color(0.78f, 0.55f, 0.25f), ContentMarginLeft = 28, ContentMarginRight = 28, ContentMarginTop = 22, ContentMarginBottom = 22 };
+        style.SetBorderWidthAll(3); style.SetCornerRadiusAll(8);
+        _card.AddThemeStyleboxOverride("panel", style);
+        _card.SetAnchorsPreset(Control.LayoutPreset.Center);
+        _card.CustomMinimumSize = new Vector2(640, 0);
+        _card.Position = new Vector2(-320, -170);
+        var v = new VBoxContainer();
+        _card.AddChild(v);
+        var t = MakeLabel(26, title); t.AddThemeColorOverride("font_color", new Color(1.0f, 0.82f, 0.45f));
+        v.AddChild(t);
+        var b = MakeLabel(18, body); b.AutowrapMode = TextServer.AutowrapMode.WordSmart; b.CustomMinimumSize = new Vector2(584, 0);
+        v.AddChild(b);
+        var f = MakeLabel(14, footer); f.Modulate = new Color(1, 1, 1, 0.7f);
+        v.AddChild(f);
+        AddChild(_card);
+    }
+
+    public bool CardOpen => _card != null && IsInstanceValid(_card);
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (CardOpen && e is InputEventKey { Pressed: true, Echo: false } k && k.PhysicalKeycode is Key.Enter or Key.KpEnter or Key.Space)
+        {
+            _card!.QueueFree(); _card = null;
+            GetViewport().SetInputAsHandled();
+        }
+    }
+
     public void SetObjective(string text) => _objective.Text = text;
     public void SetStatus(string text) => _status.Text = text;
     public void ToggleHelp() => _help.Visible = !_help.Visible;

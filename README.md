@@ -32,6 +32,11 @@ The inside of a bend is the fast way upstream; the outside is deep and fast agai
 | `F` | Take skids from the pile, lay them as rails, pick them up |
 | `E` | Beside the canoe: back on the river |
 
+**G3, home:** `B` by the bay builds the raft: drag logs side by side (`R` / wheel turns them), hold on a gold ring to
+lash and release in the gold, `L` launches. On the raft: `A` / `D` or the mouse buttons swing the stern oar, `E` lets
+go of the oar to walk the deck (`W A S D`), `Space` poles toward where you look, `Tab` lets the river hurry. Elder
+Nkasa wants three hardwood beams, 5 m or longer; a short delivery is still welcome.
+
 Felling works like the real thing: notch the side you want the tree to fall, then the back cut opposite. Trim the
 crown, cut logs where you stand (the gold ring), and get them down the mud chute into the bay. Logs only roll
 sideways; push near one end to swing one round. Ebony sinks.

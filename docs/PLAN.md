@@ -66,7 +66,7 @@ load. So, from G1 on:
 3. **G2 — The forest (parity with M1 Act 2).** Walk ashore, fell (notch + back cut), buck, lever,
    skids, chute, bay. ✅ Built (lashing moved to G3, next to the raft it makes).
 4. **G3 — Home (parity with M1).** Lashing the raft in the bay, the raft ride with a walkable raft (idea 2), verdict,
-   village arrival. The full loop playable.
+   village arrival. The full loop playable. ✅ Built: `--loopdemo` runs lash → launch → ride → verdict unattended.
 5. **G4 — Better than the original.** Brief M2: living river (wildlife, villagers, day/weather),
    irregular banks and obstacles, camping, music, a changing river (3), the sketchbook (6). Then M3 progression with
    the crew (4) and village placement (5), and M4 polish/release.

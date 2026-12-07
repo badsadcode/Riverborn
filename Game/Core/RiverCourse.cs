@@ -28,8 +28,33 @@ public sealed class RiverCourse
     public readonly record struct Sample(float S, float X, float Z, float Theta, float Kappa, float Width, float Speed);
     public readonly record struct RiverPoint(float S, float N, float Eta, Sample Sample);
     public enum ObstacleKind { Rock, Snag }
-    /// <summary>A rock or snag: solid, with a slack eddy behind it. (DX, DZ) = downstream unit vector.</summary>
-    public readonly record struct Obstacle(int Index, ObstacleKind Kind, float X, float Z, float R, float DX, float DZ);
+    /// <summary>
+    /// A rock or snag: solid, with a slack eddy behind it. (DX, DZ) = downstream unit vector. A snag is a fallen tree:
+    /// solid all along its trunk, from its tip (X, Z) to (TX, TZ) on its bank; a rock's trunk end is its centre.
+    /// </summary>
+    public readonly record struct Obstacle(int Index, ObstacleKind Kind, float X, float Z, float R, float DX, float DZ, float TX, float TZ)
+    {
+        /// <summary>Radius of the solid part along the trunk (a rock is a disc of radius R).</summary>
+        public float SolidR => Kind == ObstacleKind.Snag ? MathF.Min(R, 0.6f) : R;
+
+        /// <summary>The nearest solid point to (x, z): on the trunk segment for a snag, the centre for a rock.</summary>
+        public (float X, float Z) Nearest(float x, float z)
+        {
+            float sx = TX - X, sz = TZ - Z, l2 = sx * sx + sz * sz;
+            if (l2 < 1e-6f) return (X, Z);
+            float t = Math.Clamp(((x - X) * sx + (z - Z) * sz) / l2, 0f, 1f);
+            return (X + sx * t, Z + sz * t);
+        }
+
+        /// <summary>Unit vector along the trunk from the bank end toward the tip (zero for a rock).</summary>
+        public (float X, float Z) TowardTip
+        {
+            get { float sx = X - TX, sz = Z - TZ, l = MathF.Sqrt(sx * sx + sz * sz); return l < 1e-4f ? (0, 0) : (sx / l, sz / l); }
+        }
+
+        /// <summary>The trunk for a snag lying from its tip toward its bank (the same line its model is drawn along).</summary>
+        public static (float TX, float TZ) Trunk(float x, float z, float dirX, float dirZ) => (x + dirX * 9.5f, z + dirZ * 9.5f);
+    }
     /// <summary>Side: +1 left bank, −1 right bank (looking downstream).</summary>
     public readonly record struct Landmark(string Id, float S, int Side);
 
@@ -308,7 +333,16 @@ public sealed class RiverCourse
             var (px, pz) = PointAt(s, eta * c.Width / 2);
             var kind = h(4) < 0.55f ? ObstacleKind.Snag : ObstacleKind.Rock;
             float r = kind == ObstacleKind.Rock ? 1.2f + h(5) : 1.0f + 0.6f * h(5);
-            Obstacles.Add(new Obstacle(index, kind, px, pz, r, MathF.Sin(c.Theta), MathF.Cos(c.Theta)));
+            var (tx, tz) = (px, pz);
+            if (kind == ObstacleKind.Snag)
+            {
+                // From the tip toward its bank and a little downstream (RiverProps draws the trunk along this line).
+                float toBank = side;
+                float ax = MathF.Cos(c.Theta) * toBank * 0.8f + MathF.Sin(c.Theta) * 0.6f, az = -MathF.Sin(c.Theta) * toBank * 0.8f + MathF.Cos(c.Theta) * 0.6f;
+                float al = MathF.Sqrt(ax * ax + az * az);
+                (tx, tz) = Obstacle.Trunk(px, pz, ax / al, az / al);
+            }
+            Obstacles.Add(new Obstacle(index, kind, px, pz, r, MathF.Sin(c.Theta), MathF.Cos(c.Theta), tx, tz));
         }
     }
 }

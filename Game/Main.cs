@@ -7,6 +7,7 @@ using Riverborn.Canoe;
 using Riverborn.Core;
 using Riverborn.Debug;
 using Riverborn.Forest;
+using Riverborn.Raft;
 using Riverborn.UI;
 using Riverborn.World;
 
@@ -25,7 +26,9 @@ public partial class Main : Node3D
 	private ChaseCamera _camera = null!;
 	private Hud _hud = null!;
 	private ForestPlay _forest = null!;
-	private bool _ashore, _forestDemo;
+	private bool _ashore, _forestDemo, _loopDemo;
+	private RaftBuilder _builder = null!;
+	private RaftPlay _raft = null!;
 	private const string CanoeHelp = "A / D or mouse buttons: stroke (alternate; hold to sweep) · S back · Q pole · E hold the bank (or go ashore at the landing) · click: mouse look · Esc: release mouse · H: hide";
 	private const string ForestHelp = "W A S D walk (Shift run) · hold and release the mouse or Space: swing the axe / heave the lever · Q axe / lever · F skids · E back into the canoe · H: hide";
 	private string? _capturePath, _shot;
@@ -75,6 +78,8 @@ public partial class Main : Node3D
 		AddChild(new BadWorldPlaced { Name = "BadWorldPlaced", Make = RbBadWorld.Make });
 
 		_camera = new ChaseCamera { Name = "Camera", Target = _canoe, Current = true };
+		// On the water the camera stays over the water (not inside the jungle on the bank); ashore it's free.
+		_camera.Blocked = p => !_ashore && !_builder.Building && _world.Env.DepthAt(p.X, p.Z) < 0.3f;
 		AddChild(_camera);
 		_hud = new Hud { Name = "Hud" };
 		AddChild(_hud);
@@ -87,6 +92,19 @@ public partial class Main : Node3D
 		if (args.Contains("--ashore")) CallDeferred(MethodName.GoAshore);
 		_forestDemo = args.Contains("--forestdemo");
 		if (_forestDemo) CallDeferred(MethodName.GoAshore);
+
+		_builder = new RaftBuilder { Name = "RaftBuilder", World = _world, Forest = _forest, Camera = _camera, Hud = _hud };
+		AddChild(_builder);
+		_raft = new RaftPlay { Name = "Raft", World = _world, Camera = _camera, Hud = _hud, Canoe = _canoe, Lashings = _builder.Lashings };
+		AddChild(_raft);
+		_forest.BuildRaft += ToggleBuild;
+		_builder.Launch += LaunchRaft;
+		_raft.Arrived += Arrive;
+		_loopDemo = args.Contains("--loopdemo");
+		if (_loopDemo) CallDeferred(MethodName.GoAshore);
+		var c = Commission.MeetingHouse;
+		if (_capturePath == null && _autopaddle <= 0 && !_forestDemo && !_loopDemo && !args.Contains("--badworldtest"))
+			_hud.Card(c.Title, $"{c.From}:\n\n\"{c.Text}\"");
 
 		if (args.Contains("--badworldtest")) _ = RbBadWorld.RunTest(this, () => _world.Settled);
 	}
@@ -113,6 +131,33 @@ public partial class Main : Node3D
 		}
 	}
 
+	private void ToggleBuild()
+	{
+		if (_builder.Building) { _builder.End(); _forest.Resume(); _hud.SetHelp(ForestHelp); return; }
+		if (!_builder.CanStart(_forest.X, _forest.Z, out var why)) { _hud.Hint(why, 4); return; }
+		_forest.Leave();
+		_builder.Begin();
+	}
+
+	private void LaunchRaft(System.Collections.Generic.List<LogBody> group)
+	{
+		_ashore = false;
+		_forest.Leave();
+		_raft.Autopilot = _loopDemo;
+		_raft.Begin(group);
+	}
+
+	/// <summary>Home: Elder Nkasa looks the raft over.</summary>
+	private void Arrive()
+	{
+		var logs = _raft.Sim.Parts.Select(p => p.Log).ToList();
+		var d = Commission.MeetingHouse.Judge(logs);
+		string lost = _raft.Sim.Lost.Count > 0 ? $"\n\n{_raft.Sim.Lost.Count} log{(_raft.Sim.Lost.Count > 1 ? "s" : "")} broke free on the way." : "";
+		_hud.Card(d.Complete ? "Home to Bosambe!" : "Home to Bosambe", $"Elder Nkasa looks the raft over: {d.Logs} logs, {d.Beams} beam{(d.Beams == 1 ? "" : "s")}, worth {d.Value} cowries.\n\n{d.Reply}{lost}",
+			"Enter: carry on (the village growing from your timber comes in G4)");
+		GD.Print($"[arrive] {d.Logs} logs, {d.Beams} beams, complete={d.Complete}: {d.Reply}");
+	}
+
 	/// <summary>Draw the canoe up beside the chute and step ashore.</summary>
 	private void GoAshore()
 	{
@@ -132,7 +177,7 @@ public partial class Main : Node3D
 		var (x, z) = L.World(-5, -17);
 		_canoe.Launch(x, z, MathF.Atan2(L.Along.X, L.Along.Z));
 		_ashore = false;
-		_camera.Target = _canoe; _camera.FollowHeading = true; _camera.Distance = 7.5f; _camera.OrbitPitch = -0.22f;
+		_camera.Target = _canoe; _camera.FollowHeading = true; _camera.FollowRate = 2.5f; _camera.Distance = 7.5f; _camera.OrbitPitch = -0.22f;
 		_camera.Snap();
 		_hud.SetHelp(CanoeHelp);
 		_hud.SetPrompt("");
@@ -140,6 +185,7 @@ public partial class Main : Node3D
 
 	public override void _UnhandledInput(InputEvent e)
 	{
+		if (_builder.Building && e is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.B }) { ToggleBuild(); return; }
 		if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } && Input.MouseMode != Input.MouseModeEnum.Captured)
 		{
 			Input.MouseMode = Input.MouseModeEnum.Captured;
@@ -162,7 +208,13 @@ public partial class Main : Node3D
 		_clock += delta;
 		var sim = _canoe.Sim;
 		var r = _world.Course;
-		_world.Focus = _ashore ? new Vector3(_forest.X, 0, _forest.Z) : _canoe.Position;
+		_world.Focus = _raft.Active ? new Vector3(_raft.Sim.X, 0, _raft.Sim.Z) : _ashore ? new Vector3(_forest.X, 0, _forest.Z) : _canoe.Position;
+		if (_raft.Active)
+		{
+			if (_loopDemo) LoopDemo(delta);
+			else if (_capturePath != null && _world.Settled && _clock > 3) Capture();
+			return;
+		}
 		if (_clock < 0.1) _camera.Snap();
 
 		if (_ashore)
@@ -170,6 +222,7 @@ public partial class Main : Node3D
 			_hud.SetObjective("The forest landing: fell a tree, cut it into logs and get them into the bay");
 			_hud.SetStatus("");
 			if (_forestDemo) ForestDemo(delta);
+			else if (_loopDemo) LoopDemo(delta);
 			else if (_capturePath != null && _world.Settled && _clock > 3) Capture();
 			return;
 		}
@@ -269,6 +322,68 @@ public partial class Main : Node3D
 			}
 			case 9 when _demoAt > 5:
 				_demoStep++;
+				if (_capturePath != null) Capture(); else GetTree().Quit();
+				break;
+		}
+	}
+
+	// ------------------------------------------------------------------ the scripted loop (--loopdemo)
+
+	private int _loopStep, _loopReport = -1;
+	private double _loopAt;
+
+	/// <summary>
+	/// The last two acts unattended: a delivery of logs (three 6 m mahogany, one obeche) floats in the bay as if rolled
+	/// down the chute, every touching pair is lashed (perfect), the raft launches and steers itself home at 4× speed,
+	/// and the elder judges it. Prints progress; captures on arrival if asked.
+	/// </summary>
+	private void LoopDemo(double delta)
+	{
+		if (!_world.Settled && _loopStep == 0) return;
+		_loopAt += delta;
+		var L = _world.Landing;
+		switch (_loopStep)
+		{
+			case 0 when _loopAt > 1:
+			{
+				// Side by side in the bay, along the bank.
+				float yaw = MathF.Atan2(L.Along.X, L.Along.Z);
+				var kinds = new[] { SpeciesId.Mahogany, SpeciesId.Mahogany, SpeciesId.Obeche, SpeciesId.Mahogany };
+				for (int i = 0; i < kinds.Length; i++)
+				{
+					var (x, z) = L.World(-4 - i * 0.86f, 0);
+					_forest.DemoAddFloating(new LogBody(kinds[i], x, z, yaw, 6, 0.42f));
+				}
+				_loopStep++; _loopAt = 0; GD.Print("[loopdemo] four logs afloat in the bay");
+				break;
+			}
+			case 1 when _loopAt > 2:
+				ToggleBuild();
+				foreach (var spot in Rafts.Spots(_forest.Logs, _builder.Lashings)) _builder.AddLashing(spot, 1);
+				GD.Print($"[loopdemo] {_builder.Lashings.Count} lashings");
+				_loopStep++; _loopAt = 0;
+				break;
+			case 2 when _loopAt > 2:
+				if (!_builder.TryLaunch()) { GD.Print("[loopdemo] could not launch"); GetTree().Quit(1); }
+				Engine.TimeScale = 5;
+				_loopStep++; _loopAt = 0;
+				break;
+			case 3:
+			{
+				var r = _world.Course;
+				int rep = (int)(_loopAt / 10);
+				if (rep != _loopReport)
+				{
+					_loopReport = rep;
+					GD.Print($"[loopdemo] t={_loopAt:0}s s={r.Project(_raft.Sim.X, _raft.Sim.Z).S:0} speed={_raft.Sim.Speed:0.00} parts={_raft.Sim.Parts.Count} grounded={_raft.Sim.Grounded} fps={Engine.GetFramesPerSecond():0}");
+				}
+				if (_shot == "ride" && _capturePath != null && r.Project(_raft.Sim.X, _raft.Sim.Z).S > 1000) { Engine.TimeScale = 1; Capture(); _loopStep = 99; break; }
+				if (_hud.CardOpen) { _loopStep++; _loopAt = 0; }
+				if (_loopAt > 1500) { GD.Print("[loopdemo] never arrived"); GetTree().Quit(1); }
+				break;
+			}
+			case 4 when _loopAt > 1:
+				_loopStep++;
 				if (_capturePath != null) Capture(); else GetTree().Quit();
 				break;
 		}

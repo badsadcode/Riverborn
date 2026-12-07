@@ -65,10 +65,7 @@ public partial class RiverProps : Node3D
         float eta = r.NormalSurfaceAt(p.S);
         if (o.Kind == RiverCourse.ObstacleKind.Rock)
             return new Transform3D(new Basis(Vector3.Up, Core.Noise.Hash01(r.Seed, o.Index, 9) * Mathf.Tau).Scaled(Vector3.One * o.R), new Vector3(o.X, eta - 0.1f, o.Z));
-        float toBank = MathF.Sign(p.N == 0 ? 1 : p.N);
-        var c = p.Sample;
-        var across = new Vector3(MathF.Cos(c.Theta), 0, -MathF.Sin(c.Theta)) * toBank;
-        var dir = (across * 0.8f + new Vector3(o.DX, 0, o.DZ) * 0.6f).Normalized();
+        var dir = new Vector3(o.TX - o.X, 0, o.TZ - o.Z).Normalized(); // the trunk runs from the tip to the bank
         return new Transform3D(Basis.LookingAt(dir, Vector3.Up, true), new Vector3(o.X, eta - 0.15f, o.Z));
     }
 

@@ -37,3 +37,13 @@ BadWORLD's landing marker sits along the river; the clearing keeps the jungle ou
 Godot. The axe swing scrubs BadCharacters' AxeChop wind-up (0–0.55 s) while the button is held and the blow lands
 when the clip reaches 0.82 s. Stand species without models of their own borrow bodies: iroko = kapok, obeche =
 musanga, ebony = fig. `--forestdemo` runs fell → trim → buck → heave through the player's own code.
+**D15 (G3) Raft port, then tuned for calm.** RaftSim is the browser's model with Godot handedness. Changed after
+watching it: twice the along-log drag (the river takes the raft up to its pace in ~15 s), sculling 600 N (a loaded raft
+can be worked across), softer scraping (0.15, so poling off a bank works), the pole as a 0.6 s shove (not a jolt;
+stronger aground or against a snag). Tom: "fast and chaotic" was mostly the 5x autopilot demo, but the jolts were real.
+**D16 Snags are trunks.** A snag is solid from its tip to its bank (a capsule), for the canoe and the raft; the model
+is drawn on the same line and BadWORLD moves both. Before, rafts slipped behind the tip and wedged against the bank.
+**D17 Never stuck for long.** A raft knocking against the same obstacle without making 3 m in 10 s is "pinned" (hint:
+pole off), slides along the trunk toward its tip, and after 5 s more scrapes over and is carried on. Brief: "snags:
+avoid them or get stuck for a moment".
+**D18 The chase camera stays over the water** on the river (it comes in and up rather than into the bank jungle).

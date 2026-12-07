@@ -78,5 +78,15 @@ static class RaftTests
             var (x1, z1) = r.ToWorld(-1, -2);
             check("Raft: flipping the frame keeps every log where it is", MathF.Abs(x0 - x1) < 1e-3f && MathF.Abs(z0 - z1) < 1e-3f && MathF.Abs(Felling.AngleDiff(r.Psi, psi0 + MathF.PI)) < 1e-4f);
         }
+        {
+            // A snag is a fallen tree: solid from its tip to its bank, so nothing slips in behind it.
+            var rc = new RiverCourse(1900);
+            var snag = rc.Obstacles.First(o => o.Kind == RiverCourse.ObstacleKind.Snag);
+            float mx = (snag.X + snag.TX) / 2, mz = (snag.Z + snag.TZ) / 2;
+            var (nx, nz) = snag.Nearest(mx, mz);
+            var p = rc.Project(snag.X, snag.Z); var pt = rc.Project(snag.TX, snag.TZ);
+            check($"Snags: solid along the trunk, which runs from the tip in the water to its bank (tip n {p.N:0}, end n {pt.N:0})",
+                MathF.Abs(nx - mx) < 1e-3f && MathF.Abs(nz - mz) < 1e-3f && MathF.Abs(pt.N) > MathF.Abs(p.N) + 4 && MathF.Sign(pt.N) == MathF.Sign(p.N));
+        }
     }
 }

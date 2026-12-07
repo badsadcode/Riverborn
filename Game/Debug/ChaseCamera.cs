@@ -14,8 +14,16 @@ public partial class ChaseCamera : Camera3D
     public float Distance = 7.5f, Height = 2.6f, LookHeight = 1.0f;
     public float OrbitYaw, OrbitPitch = -0.22f;
     public bool FollowHeading = true;
+    /// <summary>How quickly the view swings round after the heading (1/s): brisk for the canoe, slow for the raft.</summary>
+    public float FollowRate = 2.5f;
     /// <summary>Keep the orbit offset (captures).</summary>
     public bool HoldOrbit;
+    /// <summary>
+    /// Is this camera position inside something (e.g. over the jungle bank instead of the river)? When set, the camera
+    /// comes in closer until it's clear: on the river it stays over the water.
+    /// </summary>
+    public System.Func<Vector3, bool>? Blocked;
+    private float _pull = 1;
     /// <summary>Shake strength, decays by itself.</summary>
     public float Shake;
     private float _yaw;
@@ -47,13 +55,22 @@ public partial class ChaseCamera : Camera3D
         if (FollowHeading)
         {
             if (_sinceOrbit > 3 && !HoldOrbit) OrbitYaw = Mathf.LerpAngle(OrbitYaw, 0, Mathf.Clamp(dt * 0.8f, 0, 1));
-            _yaw = Mathf.LerpAngle(_yaw, Target.GlobalRotation.Y, Mathf.Clamp(dt * 2.5f, 0, 1));
+            _yaw = Mathf.LerpAngle(_yaw, Target.GlobalRotation.Y, Mathf.Clamp(dt * FollowRate, 0, 1));
         }
         float yaw = _yaw + OrbitYaw;
         var look = Target.GlobalPosition + new Vector3(0, LookHeight, 0);
         var back = new Vector3(-Mathf.Sin(yaw), 0, -Mathf.Cos(yaw));
         var dir = (back * Mathf.Cos(OrbitPitch) + Vector3.Up * -Mathf.Sin(OrbitPitch)).Normalized();
-        GlobalPosition = look + dir * Distance + Vector3.Up * (Height - 1.0f) * (Distance / 7.5f) * 0.3f;
+        float want = 1;
+        if (Blocked != null)
+            for (float k = 1; k >= 0.25f; k -= 0.075f)
+            {
+                want = k;
+                if (!Blocked(look + dir * Distance * k)) break;
+            }
+        _pull += (want - _pull) * Mathf.Clamp(dt * (want < _pull ? 6 : 1.5f), 0, 1); // in quickly, out gently
+        float dist = Distance * _pull;
+        GlobalPosition = look + dir * dist + Vector3.Up * ((Height - 1.0f) * (dist / 7.5f) * 0.3f + (1 - _pull) * 1.5f);
         LookAt(look, Vector3.Up);
         if (Shake > 0.001f)
         {

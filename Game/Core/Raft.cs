@@ -80,7 +80,7 @@ public static class Rafts
     }
 }
 
-public enum RaftEvent { Bump, Ground, Loosen, Lost, Pole, TooDeep }
+public enum RaftEvent { Bump, Ground, Loosen, Lost, Pole, TooDeep, Pinned, ScrapedFree }
 
 /// <summary>
 /// The raft floating home as one rigid body (ported from the browser's RaftSim): the current pushes at two points along
@@ -93,7 +93,7 @@ public enum RaftEvent { Bump, Ground, Loosen, Lost, Pole, TooDeep }
 public sealed class RaftSim
 {
     public sealed class Part { public LogBody Log = null!; public float Lx, Lz, Lyaw; }
-    public const float OarMaxAngle = 0.9f, OarRate = 1.4f, OarScull = 320, OarRudder = 650;
+    public const float OarMaxAngle = 0.9f, OarRate = 1.4f, OarScull = 600, OarRudder = 650; // scull: almost twice the browser's, so a loaded raft can be worked across the river
 
     public float X, Z, Psi, VX, VZ, YawRight;
     /// <summary>Stern oar angle (rad) and the player's input: −1 swing the bow left, +1 right.</summary>
@@ -104,7 +104,18 @@ public sealed class RaftSim
     public readonly List<LogBody> Lost = new();
     public readonly List<RaftEvent> Events = new();
     public float Length, Width;
-    private float _poleCooldown;
+    private readonly Dictionary<int, float> _passing = new();
+    private int _pinnedOn = -1;
+    private float _poleCooldown, _contact, _stuckFor, _poleYaw, _poleLeft, _poleAccel, _lastContactAge = 99, _sampleClock;
+    private readonly Queue<(float X, float Z)> _trail = new();
+    private const float PoleTime = 0.6f;
+    /// <summary>The pole is pushing right now (for Kito's animation).</summary>
+    public bool Poling => _poleLeft > 0;
+    private int _dbgGround; private float _dbgGx, _dbgGz, _dbgK;
+    /// <summary>Diagnostics: grounded sample points, summed depth gradient (toward deeper water) and overlap.</summary>
+    public string Debug => $"grounded points {_dbgGround}, sum k {_dbgK:0.00}, toward deeper ({_dbgGx:0.00}, {_dbgGz:0.00}), contact {_contact:0.00}, stuck {_stuckFor:0.0} s, on {_pinnedOn}, passing {_passing.Count}";
+    /// <summary>Knocking against a rock or snag without getting anywhere (pole off!). After 5 s more it scrapes free.</summary>
+    public bool Pinned => _stuckFor > 0.5f;
 
     public RaftSim(IReadOnlyList<LogBody> logs, IEnumerable<Lashing> lashings)
     {
@@ -157,8 +168,11 @@ public sealed class RaftSim
     public void Pole(float towardYaw, IWaterEnv env)
     {
         if (_poleCooldown > 0) return;
-        if (env.DepthAt(X, Z) > 2.4f) { Events.Add(RaftEvent.TooDeep); return; }
-        VX += MathF.Sin(towardYaw) * 0.32f; VZ += MathF.Cos(towardYaw) * 0.32f;
+        // The pole reaches the bottom in the shallows, or pushes off a rock or snag the raft is against.
+        if (env.DepthAt(X, Z) > 2.4f && _contact <= 0) { Events.Add(RaftEvent.TooDeep); return; }
+        // A steady shove over PoleTime, not a jolt. Aground or against a snag the pole has something solid to push on.
+        float kick = Grounded || _contact > 0 ? 0.6f : 0.32f;
+        _poleYaw = towardYaw; _poleLeft = PoleTime; _poleAccel = kick / PoleTime;
         _poleCooldown = 1.1f;
         Events.Add(RaftEvent.Pole);
     }
@@ -166,10 +180,17 @@ public sealed class RaftSim
     public void Step(float dt, IWaterEnv env)
     {
         _poleCooldown = MathF.Max(0, _poleCooldown - dt);
+        if (_poleLeft > 0)
+        {
+            float a = _poleAccel * MathF.Min(dt, _poleLeft);
+            VX += MathF.Sin(_poleYaw) * a; VZ += MathF.Cos(_poleYaw) * a;
+            _poleLeft -= dt;
+        }
         Oar += Math.Clamp(OarInput * OarMaxAngle - Oar, -OarRate * dt, OarRate * dt);
         float fx = MathF.Sin(Psi), fz = MathF.Cos(Psi), rx = -MathF.Cos(Psi), rz = MathF.Sin(Psi);
         float Fx = 0, Fz = 0, tau = 0, draft = Draft, m = Mass;
         bool was = Grounded, grounded = false;
+        _dbgGround = 0; _dbgGx = _dbgGz = _dbgK = 0;
         foreach (var p in Parts)
         {
             float wy = Psi + p.Lyaw;
@@ -196,13 +217,15 @@ public sealed class RaftSim
                 {
                     grounded = true;
                     float kk = MathF.Min(1, (draft - depth) / 0.3f);
-                    float frx = -vpx * m * 0.5f * kk, frz = -vpz * m * 0.5f * kk;
+                    // Scraping: softer than the browser's (0.5), or eight scraping points ate every pole push.
+                    float frx = -vpx * m * 0.15f * kk, frz = -vpz * m * 0.15f * kk;
                     const float e = 0.8f;
                     float gx = env.DepthAt(wx + e, wz) - env.DepthAt(wx - e, wz), gz = env.DepthAt(wx, wz + e) - env.DepthAt(wx, wz - e);
                     float gl = MathF.Sqrt(gx * gx + gz * gz); if (gl < 1e-6f) gl = 1;
-                    frx += gx / gl * m * 0.25f * kk; frz += gz / gl * m * 0.25f * kk;
+                    frx += gx / gl * m * 0.35f * kk; frz += gz / gl * m * 0.35f * kk; // the bank's slope eases it off
                     Fx += frx; Fz += frz;
                     tau += Torque(lx, lz, frx, frz, rx, rz, fx, fz) * 0.5f;
+                    _dbgGround++; _dbgGx += gx / gl * kk; _dbgGz += gz / gl * kk; _dbgK += kk;
                 }
             }
         }
@@ -224,30 +247,75 @@ public sealed class RaftSim
         Psi -= YawRight * dt;
         if (grounded && !was) Events.Add(RaftEvent.Ground);
         Grounded = grounded;
+        _contact = MathF.Max(0, _contact - dt);
         Knocks(env);
+        // Stuck = knocking against the same obstacle without getting anywhere: under 3 m in the last 10 s.
+        // (Bouncing in a snag's pocket, poled out and pushed back, still counts.)
+        bool wasPinned = Pinned;
+        if (_contact > 0) _lastContactAge = 0; else _lastContactAge += dt;
+        _sampleClock += dt;
+        if (_sampleClock >= 1)
+        {
+            _sampleClock = 0;
+            _trail.Enqueue((X, Z));
+            if (_trail.Count > 10) _trail.Dequeue();
+        }
+        var (ox0, oz0) = _trail.Count > 0 ? _trail.Peek() : (X, Z);
+        bool noProgress = _trail.Count >= 10 && MathF.Sqrt((X - ox0) * (X - ox0) + (Z - oz0) * (Z - oz0)) < 3;
+        _stuckFor = noProgress && _lastContactAge < 2 ? _stuckFor + dt : 0;
+        if (Pinned && !wasPinned) Events.Add(RaftEvent.Pinned);
     }
 
+    /// <summary>
+    /// Rocks and snags: the raft is pushed out of them (a snag is solid along its whole trunk), the push swings it round
+    /// the contact, hard knocks strain the lashings. Calm, never cruel: a raft held against one slides slowly round it,
+    /// and after 8 s it scrapes over and the river takes it on (that obstacle is ignored for a few seconds).
+    /// </summary>
     private void Knocks(IWaterEnv env)
     {
+        foreach (var key in _passing.Keys.ToList())
+            if ((_passing[key] -= 1 / 60f) <= 0) _passing.Remove(key);
+        float fx = MathF.Sin(Psi), fz = MathF.Cos(Psi), rx = -MathF.Cos(Psi), rz = MathF.Sin(Psi);
         foreach (var o in env.Obstacles)
-        foreach (var p in Parts)
         {
-            var (aR, aF) = LocalAxis(p);
-            foreach (float k in new[] { -0.45f, 0f, 0.45f })
+            if (_passing.ContainsKey(o.Index)) continue;
+            foreach (var p in Parts.ToList()) // a knock can break a log free (Release edits Parts)
             {
-                var (wx, wz) = ToWorld(p.Lx + aR * k * p.Log.Len, p.Lz + aF * k * p.Log.Len);
-                float dx = wx - o.X, dz = wz - o.Z, d = MathF.Sqrt(dx * dx + dz * dz), min = o.R + p.Log.R;
-                if (d >= min || d < 1e-4f) continue;
-                float nx = dx / d, nz = dz / d;
-                X += nx * (min - d); Z += nz * (min - d);
-                float into = VX * nx + VZ * nz;
-                if (into < 0)
+                if (!Parts.Contains(p)) continue;
+                var (aR, aF) = LocalAxis(p);
+                foreach (float k in new[] { -0.45f, 0f, 0.45f })
                 {
-                    VX -= nx * into * 1.2f; VZ -= nz * into * 1.2f;
-                    if (into < -0.35f) { Events.Add(RaftEvent.Bump); Strain(-into); }
+                    float lx = p.Lx + aR * k * p.Log.Len, lz = p.Lz + aF * k * p.Log.Len;
+                    var (wx, wz) = ToWorld(lx, lz);
+                    var (ox, oz) = o.Nearest(wx, wz);
+                    float dx = wx - ox, dz = wz - oz, d = MathF.Sqrt(dx * dx + dz * dz), min = o.SolidR + p.Log.R;
+                    if (d >= min || d < 1e-4f) continue;
+                    float nx = dx / d, nz = dz / d;
+                    X += nx * (min - d); Z += nz * (min - d);
+                    float into = VX * nx + VZ * nz;
+                    if (into < 0)
+                    {
+                        VX -= nx * into * 1.2f; VZ -= nz * into * 1.2f;
+                        // The push acts at the contact, off the middle: it swings the raft round the obstacle.
+                        float j = -into * 1.2f * Mass;
+                        YawRight += Torque(lx, lz, nx * j, nz * j, rx, rz, fx, fz) / Inertia;
+                        if (into < -0.35f) { Events.Add(RaftEvent.Bump); Strain(-into); }
+                    }
+                    _contact = 0.25f; _pinnedOn = o.Index;
+                    if (Pinned)
+                    {
+                        // Slide along a snag's trunk toward its tip (and round it); round a rock the way the raft is offset.
+                        var (tipX, tipZ) = o.TowardTip;
+                        float tx = -nz, tz = nx;
+                        float side = tipX * tx + tipZ * tz;
+                        if (MathF.Abs(side) < 0.2f) side = (X - ox) * tx + (Z - oz) * tz;
+                        side = MathF.Sign(side); if (side == 0) side = 1;
+                        VX += tx * side * 0.6f / 60f; VZ += tz * side * 0.6f / 60f;
+                    }
                 }
             }
         }
+        if (_stuckFor > 5 && _pinnedOn >= 0) { _passing[_pinnedOn] = 8; _stuckFor = 0; _trail.Clear(); Events.Add(RaftEvent.ScrapedFree); }
     }
 
     /// <summary>A knock at this speed (m/s) works the weakest lashing loose; neat, tight ones hold far better.</summary>
