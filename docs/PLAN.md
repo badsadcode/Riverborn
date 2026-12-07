@@ -44,18 +44,30 @@ load. So, from G1 on:
 - **Terrain sculpting** (BadWORLD's height edits) in G1, wherever the ground height is read, *including* the
   flow field and water, so a sculpted bank also changes the current.
 
+## Beyond the original (Tom approved all six, 2026-12-07)
+
+| # | Idea | What it means | Lands in | Engineering notes |
+|---|---|---|---|---|
+| 1 | **One seamless river** | No mode switches or loads: canoe, landing, forest, raft and village are one streamed world. Beach the canoe anywhere and walk ashore. | G1 (architecture), G2 | River's `WorldStreamer` + floating origin. Acts become *activities* on one world, not scenes. Landing points are markers, so Tom can add more in BadWORLD. |
+| 2 | **The raft is home on the way back** | Walk around on the drifting raft: palm shelter, fire, fishing off the edge, canoe tied alongside. Steering is one job aboard, not the whole act. | G3 | River's player-in-the-raft's-frame controller and deck colliders. Steering oar and pole become stations Kito walks to. |
+| 3 | **The river changes during the trip** | Rain upstream while you fell raises the water: the float home is faster and wilder, or slow and sandbar-strewn in the dry season. | G4 | Water level and discharge as inputs to the flow field (pure C#, tested). Sandbars emerge/drown with level. Ties into weather. |
+| 4 | **A crew that grows** | Villagers join over time: one paddles the bow, one helps haul, one sings the work songs. Company and progression without multiplayer. | G4 (M3) | BadCharacters villagers with the same clips as Kito. Crew members add force to the canoe/log sims (already per-stroke / per-push). |
+| 5 | **You place the village's buildings** | Each delivery becomes a building the player chooses where to put. | G4 (M3) | Reuses BadWORLD's placement ideas in-game (ground snap, rotate). Placed buildings are save state, not foundation. |
+| 6 | **Kito's sketchbook** | Draw the animals and places you see into his journal: a gentle collection goal, no hunting. | G4 | Sight check + "hold to sketch" timing; journal pages from BadCharacters/BadZoo renders. |
+
 ## Milestones
 
 1. **G0 — Skeleton.** Repo, project, CLAUDE.md, decisions log, test project, launch .bat files,
    Kito imported and standing in a lit test scene with the full Forward+ environment. ✅
    BadWORLD round trip on the test scene (export, overrides, markers, test mode). ✅
-2. **G1 — The river (parity with M0).** Course, flow field, water, terrain, banks, canoe paddling
+2. **G1 — The river (parity with M0).** One streamed, seamless world (idea 1). Course, flow field, water, terrain, banks, canoe paddling
    upriver with Kito animated in the canoe. *Must feel at least as good as the browser M0.*
 3. **G2 — The forest (parity with M1 Act 2).** Walk ashore, fell (notch + back cut), buck, lever,
    skids, chute, bay, lashing.
-4. **G3 — Home (parity with M1).** Raft ride, verdict, village arrival. The full loop playable.
+4. **G3 — Home (parity with M1).** Raft ride with a walkable raft (idea 2), verdict, village arrival. The full loop playable.
 5. **G4 — Better than the original.** Brief M2: living river (wildlife, villagers, day/weather),
-   irregular banks and obstacles, camping, music. Then M3 progression and M4 polish/release.
+   irregular banks and obstacles, camping, music, a changing river (3), the sketchbook (6). Then M3 progression with
+   the crew (4) and village placement (5), and M4 polish/release.
 
 ## Decided with Tom (2026-12-07)
 

@@ -288,6 +288,17 @@ that it needs polish, a hero with **personality**, and a **small story**.
 - **Story:** keep it small and warm, told through commissions and villagers (see section 13): Kito
   earning the elders' trust, one beam at a time.
 
+### The Godot version: beyond the prototype (Tom, 2026-12-07)
+
+The remake doesn't copy the browser version one-to-one. Six additions, detailed in `PLAN.md`:
+
+1. **One seamless river:** no mode switches; beach the canoe anywhere and walk ashore.
+2. **The raft is home on the way back:** walk around it while it drifts, with a shelter, a fire and fishing.
+3. **The river changes during the trip:** rain upstream raises the water; wet and dry seasons ride differently.
+4. **A crew that grows:** villagers join to paddle, haul and sing.
+5. **You place the village's buildings:** each delivery becomes a building you put where you like.
+6. **Kito's sketchbook:** draw the animals and places you see; collection without hunting.
+
 ## 13. Out of scope (deliberately)
 
 Combat, hunting, survival meters that punish you, multiplayer, and a story campaign with cutscenes.
