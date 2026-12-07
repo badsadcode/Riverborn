@@ -16,6 +16,7 @@ Check("High switches everything on",
     Quality.High is { Sdfgi: true, Ssil: true, Ssao: true, Ssr: true, VolumetricFog: true, Glow: true, Taa: true });
 
 RiverTests.All(Check);
+TimberTests.All(Check);
 
 Console.WriteLine(failed == 0 ? "All tests passed." : $"{failed} test(s) failed.");
 return failed == 0 ? 0 : 1;

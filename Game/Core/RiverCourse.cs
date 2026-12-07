@@ -17,6 +17,12 @@ namespace Riverborn.Core;
 /// - <c>n</c> is the signed lateral offset along L = (cos θ, −sin θ): + is the LEFT bank looking downstream.
 /// - Curvature κ = dθ/ds; κ &gt; 0 turns toward +n (left), so the +n bank is the inner bank.
 /// </summary>
+/// <summary>A local change to the ground: given the height so far, return the new one. Must be thread-safe.</summary>
+public interface IGroundEdit
+{
+    float Apply(float x, float z, float ground);
+}
+
 public sealed class RiverCourse
 {
     public readonly record struct Sample(float S, float X, float Z, float Theta, float Kappa, float Width, float Speed);
@@ -195,6 +201,23 @@ public sealed class RiverCourse
     public float GroundAt(float x, float z) => GroundAt(x, z, Project(x, z));
 
     public float GroundAt(float x, float z, RiverPoint p)
+    {
+        float g = NaturalGroundAt(x, z, p);
+        foreach (var e in GroundEdits) g = e.Apply(x, z, g);
+        return g;
+    }
+
+    /// <summary>
+    /// Shapes cut into the natural ground (the landing's mud chute; later BadWORLD sculpting). Applied wherever the
+    /// ground is read: terrain, the baked field (so the water sees them), vegetation, logs, Kito's feet.
+    /// Add them before the field is baked.
+    /// </summary>
+    public readonly List<IGroundEdit> GroundEdits = new();
+
+    /// <summary>The valley as the river made it, before any <see cref="GroundEdits"/>.</summary>
+    public float NaturalGroundAt(float x, float z) => NaturalGroundAt(x, z, Project(x, z));
+
+    public float NaturalGroundAt(float x, float z, RiverPoint p)
     {
         float eta0 = NormalSurfaceAt(p.S);
         float half = p.Sample.Width / 2;
