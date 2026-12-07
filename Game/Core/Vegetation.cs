@@ -75,10 +75,10 @@ public static class Vegetation
     /// Everything that grows in the square [x0, x0+size) × [z0, z0+size). <paramref name="density"/> scales every
     /// layer (Low preset). Deterministic: the same square always grows the same plants.
     /// </summary>
-    public static List<Plant> Scatter(RiverCourse r, RiverField f, float x0, float z0, float size, float density = 1f, bool understory = true)
+    public static List<Plant> Scatter(RiverCourse r, RiverField f, float x0, float z0, float size, float density = 1f, bool understory = true, Landing? landing = null)
     {
         var plants = new List<Plant>();
-        var clear = Clearings(r);
+        var clear = Clearings(r, landing);
         foreach (var layer in new[] { Layer.Canopy, Layer.Understory, Layer.Wetland, Layer.Water })
         {
             if (layer is Layer.Understory or Layer.Wetland or Layer.Water && !understory) continue;
@@ -182,15 +182,20 @@ public static class Vegetation
     }
 
     /// <summary>Places kept clear: Bosambe (its huts stand there) and the forest landing's beach.</summary>
-    private static Func<float, float, Layer, bool> Clearings(RiverCourse r)
+    private static Func<float, float, Layer, bool> Clearings(RiverCourse r, Landing? landing)
     {
         var (vx, vz) = r.PointAt(r.Village.S, r.Village.Side * (r.At(r.Village.S).Width / 2 + 18));
-        var (lx, lz) = r.PointAt(r.Forest.S, r.Forest.Side * (r.At(r.Forest.S).Width / 2 + 3));
         return (x, z, layer) =>
         {
-            float dv = (x - vx) * (x - vx) + (z - vz) * (z - vz), dl = (x - lx) * (x - lx) + (z - lz) * (z - lz);
+            float dv = (x - vx) * (x - vx) + (z - vz) * (z - vz);
             if (dv < 55 * 55 && layer != Layer.Water) return true;
-            if (dl < 9 * 9 && layer != Layer.Water) return true;
+            // The landing's worked-open forest: only its great stand grows there (and a few low plants at the edges).
+            if (landing != null && layer != Layer.Water && landing.InClearing(x, z, -2))
+            {
+                if (layer is Layer.Canopy or Layer.Wetland) return true;
+                var (u, v) = landing.Local(x, z);
+                return MathF.Abs(v) < 34 && u < 42;
+            }
             return false;
         };
     }

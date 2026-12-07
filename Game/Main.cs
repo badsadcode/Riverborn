@@ -6,6 +6,7 @@ using Riverborn.BadWorldLink;
 using Riverborn.Canoe;
 using Riverborn.Core;
 using Riverborn.Debug;
+using Riverborn.Forest;
 using Riverborn.UI;
 using Riverborn.World;
 
@@ -23,6 +24,10 @@ public partial class Main : Node3D
 	private CanoeNode _canoe = null!;
 	private ChaseCamera _camera = null!;
 	private Hud _hud = null!;
+	private ForestPlay _forest = null!;
+	private bool _ashore, _forestDemo;
+	private const string CanoeHelp = "A / D or mouse buttons: stroke (alternate; hold to sweep) · S back · Q pole · E hold the bank (or go ashore at the landing) · click: mouse look · Esc: release mouse · H: hide";
+	private const string ForestHelp = "W A S D walk (Shift run) · hold and release the mouse or Space: swing the axe / heave the lever · Q axe / lever · F skids · E back into the canoe · H: hide";
 	private string? _capturePath, _shot;
 	private float _autopaddle;
 	private double _clock, _tripTime;
@@ -74,6 +79,14 @@ public partial class Main : Node3D
 		_hud = new Hud { Name = "Hud" };
 		AddChild(_hud);
 		_hud.Hint("Paddle upriver to the forest landing: look for the red cloth. A / D or the mouse buttons, alternating sides.", 9);
+		_hud.SetHelp(CanoeHelp);
+
+		_forest = new ForestPlay { Name = "Forest", World = _world, Camera = _camera, Hud = _hud };
+		AddChild(_forest);
+		_forest.Board += BoardCanoe;
+		if (args.Contains("--ashore")) CallDeferred(MethodName.GoAshore);
+		_forestDemo = args.Contains("--forestdemo");
+		if (_forestDemo) CallDeferred(MethodName.GoAshore);
 
 		if (args.Contains("--badworldtest")) _ = RbBadWorld.RunTest(this, () => _world.Settled);
 	}
@@ -89,6 +102,40 @@ public partial class Main : Node3D
 			case CanoeEvent.Grab: _hud.Hint("Holding on. Catch your breath; E to let go.", 3); break;
 			case CanoeEvent.NoGrip: _hud.Hint("Nothing to hold on to here. Get close to the bank, a rock or a snag.", 3); break;
 		}
+	}
+
+	public override void _Input(InputEvent e)
+	{
+		if (!_ashore && _atLanding && e is InputEventKey { Pressed: true, Echo: false, PhysicalKeycode: Key.E })
+		{
+			GoAshore();
+			GetViewport().SetInputAsHandled();
+		}
+	}
+
+	/// <summary>Draw the canoe up beside the chute and step ashore.</summary>
+	private void GoAshore()
+	{
+		var L = _world.Landing;
+		_canoe.Beach(L.Canoe.X, L.Canoe.Z, L.Canoe.Yaw, _world.Course.GroundAt(L.Canoe.X, L.Canoe.Z));
+		_ashore = true;
+		_forest.GoAshore();
+		_hud.SetHelp(ForestHelp);
+		_hud.SetStamina(1, 0);
+	}
+
+	/// <summary>Back into the canoe, pushed off just below the landing, bow downstream (home is that way).</summary>
+	private void BoardCanoe()
+	{
+		var L = _world.Landing;
+		_forest.Leave();
+		var (x, z) = L.World(-5, -17);
+		_canoe.Launch(x, z, MathF.Atan2(L.Along.X, L.Along.Z));
+		_ashore = false;
+		_camera.Target = _canoe; _camera.FollowHeading = true; _camera.Distance = 7.5f; _camera.OrbitPitch = -0.22f;
+		_camera.Snap();
+		_hud.SetHelp(CanoeHelp);
+		_hud.SetPrompt("");
 	}
 
 	public override void _UnhandledInput(InputEvent e)
@@ -115,20 +162,29 @@ public partial class Main : Node3D
 		_clock += delta;
 		var sim = _canoe.Sim;
 		var r = _world.Course;
-		_world.Focus = _canoe.Position;
+		_world.Focus = _ashore ? new Vector3(_forest.X, 0, _forest.Z) : _canoe.Position;
 		if (_clock < 0.1) _camera.Snap();
 
-		var landing = RbBadWorld.ResolveLanding(r).Origin;
+		if (_ashore)
+		{
+			_hud.SetObjective("The forest landing: fell a tree, cut it into logs and get them into the bay");
+			_hud.SetStatus("");
+			if (_forestDemo) ForestDemo(delta);
+			else if (_capturePath != null && _world.Settled && _clock > 3) Capture();
+			return;
+		}
+		var landing = _world.LandingPole.Origin;
 		float toLanding = new Vector2(sim.X - landing.X, sim.Z - landing.Z).Length();
 		float sHere = r.Project(sim.X, sim.Z).S, sLanding = r.Project(landing.X, landing.Z).S;
 		if (!_atLanding) _tripTime += delta;
-		if (toLanding < 30 && !_atLanding)
+		if (toLanding < 30 && !_atLanding && _tripTime > 1)
 		{
 			_atLanding = true;
-			_hud.Hint($"The forest landing, after {(int)_tripTime / 60}:{(int)_tripTime % 60:00} on the river. (Going ashore comes in G2.)", 8);
+			_hud.Hint($"The forest landing, after {(int)_tripTime / 60}:{(int)_tripTime % 60:00} on the river. E to draw the canoe up and go ashore.", 8);
 			GD.Print($"[trip] reached the landing in {_tripTime:0.0} s");
 		}
-		_hud.SetObjective(_atLanding ? "The forest landing" : $"Paddle upriver to the forest landing · {Math.Max(0, sHere - sLanding):0} m");
+		if (_atLanding && toLanding > 45) _atLanding = false; // paddled away again
+		_hud.SetObjective(_atLanding ? "The forest landing: E to go ashore" : $"Paddle upriver to the forest landing · {Math.Max(0, sHere - sLanding):0} m");
 		_hud.SetStamina(sim.Stamina, sim.Streak);
 		_hud.SetStatus($"{sim.Speed * 3.6f:0.0} km/h{(sim.Holding ? " · holding on" : sim.Grounded ? " · aground" : "")}");
 
@@ -163,6 +219,61 @@ public partial class Main : Node3D
 		}
 	}
 
+	// ------------------------------------------------------------------ the scripted forest demo (--forestdemo)
+
+	private int _demoStep;
+	private double _demoAt;
+
+	/// <summary>
+	/// Fells the first great tree toward the river (notch on the river side, back cut opposite), trims the crown, cuts a
+	/// log off the trunk and heaves it, printing what happens; then captures (if asked) or quits. Every stroke goes
+	/// through the same code as the player's (perfect timing).
+	/// </summary>
+	private void ForestDemo(double delta)
+	{
+		if (!_world.Settled || _clock < 2) return;
+		_demoAt += delta;
+		var L = _world.Landing;
+		var t = _forest.Stand[0];
+		float toRiver = MathF.Atan2(-L.Inland.X, -L.Inland.Z);
+		void Stand(float angle, float dist) => _forest.Teleport(t.X + MathF.Sin(angle) * (t.R + dist), t.Z + MathF.Cos(angle) * (t.R + dist), angle + MathF.PI);
+		switch (_demoStep)
+		{
+			case 0: Stand(toRiver, 0.6f); _demoStep++; _demoAt = 0; GD.Print($"[forestdemo] at {Species.All[t.Species].Name}, {t.Height:0} m"); break;
+			case 1 when _demoAt > 0.5: if (!_forest.DemoStrike(1)) { _demoStep++; _demoAt = 0; } else _demoAt = 0.2; break;
+			case 2: Stand(toRiver + MathF.PI, 0.6f); _demoStep++; _demoAt = 0; break;
+			case 3 when _demoAt > 0.5: if (!_forest.DemoStrike(1)) { _demoStep++; _demoAt = 0; GD.Print("[forestdemo] the tree is falling"); } else _demoAt = 0.2; break;
+			case 4 when _forest.Felled(0):
+				var log = _forest.Logs[0];
+				var e = log.Ends().B;
+				_forest.Teleport(e.X + 1.5f, e.Z, 0);
+				GD.Print($"[forestdemo] down after {_demoAt:0.0} s: a {log.Len:0} m trunk"); _demoStep++; _demoAt = 0; break;
+			case 5 when _demoAt > 0.5: if (!_forest.DemoStrike(1)) { _demoStep++; _demoAt = 0; GD.Print("[forestdemo] crown trimmed"); } else _demoAt = 0.2; break;
+			case 6:
+			{
+				var lg = _forest.Logs[0]; var (ax, az) = lg.Axis; var (px, pz) = lg.Perp; var a = lg.Ends().A;
+				float at = 6f; // a 6 m beam off the butt end
+				_forest.Teleport(a.X + ax * at + px * (lg.R + 0.5f), a.Z + az * at + pz * (lg.R + 0.5f), 0);
+				_demoStep++; _demoAt = 0; break;
+			}
+			case 7 when _demoAt > 0.5: if (!_forest.DemoStrike(1)) { _demoStep++; _demoAt = 0; GD.Print($"[forestdemo] bucked: {string.Join(", ", _forest.Logs.Select(l => $"{l.Len:0.0} m"))}"); } else _demoAt = 0.2; break;
+			case 8:
+			{
+				var lg = _forest.Logs[0]; var (px, pz) = lg.Perp;
+				_forest.Teleport(lg.X - px * (lg.R + 0.6f), lg.Z - pz * (lg.R + 0.6f), 0);
+				float x0 = lg.X, z0 = lg.Z;
+				_forest.DemoHeave(1); _forest.DemoHeave(1);
+				_demoStep++; _demoAt = 0;
+				GetTree().CreateTimer(4).Timeout += () => GD.Print($"[forestdemo] two heaves moved the log {MathF.Sqrt((lg.X - x0) * (lg.X - x0) + (lg.Z - z0) * (lg.Z - z0)):0.00} m (mud)");
+				break;
+			}
+			case 9 when _demoAt > 5:
+				_demoStep++;
+				if (_capturePath != null) Capture(); else GetTree().Quit();
+				break;
+		}
+	}
+
 	private void Capture()
 	{
 		if (_captured) return;
@@ -170,6 +281,16 @@ public partial class Main : Node3D
 		var r = _world.Course;
 		switch (_shot)
 		{
+			case "over":
+			{
+				// Above the forest landing, looking down the chute to the bay.
+				var L = _world.Landing;
+				var (cx, cz) = L.World(30, -30); var (lx, lz) = L.World(6, 0);
+				_camera.Target = null;
+				_camera.GlobalPosition = new Vector3(cx, _world.Course.GroundAt(cx, cz) + 48, cz);
+				_camera.LookAt(new Vector3(lx, L.Eta, lz), Vector3.Up);
+				break;
+			}
 			case "front":
 				_camera.Distance = 2.6f; _camera.HoldOrbit = true; _camera.OrbitYaw = 2.6f; _camera.OrbitPitch = -0.45f;
 				break;

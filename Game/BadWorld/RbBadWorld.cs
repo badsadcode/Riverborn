@@ -209,13 +209,15 @@ public static class RbBadWorld
         // are objects. Plants keep only a heading (no tilt) and scale evenly.
         foreach (var m in Vegetation.Models)
             export.SceneAsset(FloraAsset(m.Index), $"{m.Family} {System.IO.Path.GetFileNameWithoutExtension(m.File)[^1]}", $"flora/{m.Layer.ToString().ToLowerInvariant()}", "res://Assets/Vegetation/" + m.File);
+        var landing = new Landing(r);
+        r.GroundEdits.Add(landing); // the chute is part of the ground
         var field = new RiverField(r);
         export.Writer.NameLayer("trees", "Trees");
         export.Writer.NameLayer("lilies", "Water lilies");
         const float block = 128f;
         for (float bz = MathF.Floor(reg.Position.Y / block) * block; bz < reg.End.Y; bz += block)
         for (float bx = MathF.Floor(reg.Position.X / block) * block; bx < reg.End.X; bx += block)
-            foreach (var p in Vegetation.Scatter(r, field, bx, bz, block))
+            foreach (var p in Vegetation.Scatter(r, field, bx, bz, block, landing: landing))
                 if (Editable(p))
                     export.AddLocked(p.Layer == Vegetation.Layer.Water ? "lilies" : "trees", PlantId(p), FloraAsset(p.Model), PlantTransform(p), null,
                         new[] { Placement.LockTilt, Placement.LockScaleAxes }, Vegetation.Models[p.Model].Family.ToLowerInvariant());

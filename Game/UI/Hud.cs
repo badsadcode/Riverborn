@@ -5,7 +5,10 @@ namespace Riverborn.UI;
 /// <summary>Minimal HUD (brief §8): objective, stamina, rhythm pips, speed, a hint line, and the controls.</summary>
 public partial class Hud : CanvasLayer
 {
-    private Label _objective = null!, _status = null!, _hint = null!, _help = null!;
+    private Label _objective = null!, _status = null!, _hint = null!, _help = null!, _panel = null!, _prompt = null!, _meterLabel = null!;
+    private Control _meter = null!;
+    private ColorRect _meterFill = null!, _meterZone = null!;
+    private const float MeterW = 320, MeterH = 16;
     private ProgressBar _stamina = null!;
     private readonly ColorRect[] _pips = new ColorRect[4];
     private double _hintLeft;
@@ -30,12 +33,39 @@ public partial class Hud : CanvasLayer
         }
         _status = MakeLabel(15);
         box.AddChild(_status);
+        _panel = MakeLabel(15);
+        box.AddChild(_panel);
+
+        // What Kito is looking at, above the hint line.
+        _prompt = MakeLabel(16);
+        _prompt.HorizontalAlignment = HorizontalAlignment.Center;
+        _prompt.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        _prompt.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+        _prompt.Position = new Vector2(-450, -190);
+        _prompt.Size = new Vector2(900, 44);
+        AddChild(_prompt);
+
+        // The swing / strain meter: a bar with its gold zone.
+        _meter = new Control { Visible = false };
+        _meter.SetAnchorsPreset(Control.LayoutPreset.Center);
+        _meter.Position = new Vector2(-MeterW / 2, 120);
+        AddChild(_meter);
+        _meter.AddChild(new ColorRect { Size = new Vector2(MeterW, MeterH), Color = new Color(0, 0, 0, 0.45f) });
+        _meterZone = new ColorRect { Size = new Vector2(10, MeterH), Color = new Color(1.0f, 0.78f, 0.25f, 0.55f) };
+        _meter.AddChild(_meterZone);
+        _meterFill = new ColorRect { Size = new Vector2(0, MeterH - 6), Position = new Vector2(0, 3), Color = new Color(1, 1, 1, 0.9f) };
+        _meter.AddChild(_meterFill);
+        _meterLabel = MakeLabel(15);
+        _meterLabel.Position = new Vector2(0, -24);
+        _meter.AddChild(_meterLabel);
 
         _hint = MakeLabel(19);
         _hint.HorizontalAlignment = HorizontalAlignment.Center;
+        _hint.VerticalAlignment = VerticalAlignment.Bottom;
+        _hint.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         _hint.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
-        _hint.Position = new Vector2(-500, -110);
-        _hint.Size = new Vector2(1000, 40);
+        _hint.Position = new Vector2(-460, -130);
+        _hint.Size = new Vector2(920, 70);
         AddChild(_hint);
 
         _help = MakeLabel(14, "A / D or mouse buttons: stroke (alternate; hold to sweep) · S back · Q pole · E hold the bank · click: mouse look · Esc: release mouse · H: hide");
@@ -56,6 +86,20 @@ public partial class Hud : CanvasLayer
     public void SetObjective(string text) => _objective.Text = text;
     public void SetStatus(string text) => _status.Text = text;
     public void ToggleHelp() => _help.Visible = !_help.Visible;
+    public void SetPanel(string text) => _panel.Text = text;
+    public void SetPrompt(string text) => _prompt.Text = text;
+    public void SetHelp(string text) => _help.Text = text;
+
+    /// <summary>Show a meter (0..1 value, gold zone) or hide it with null.</summary>
+    public void Meter(float? value, float zoneFrom = 0, float zoneTo = 0, string label = "")
+    {
+        _meter.Visible = value != null;
+        if (value is not float v) return;
+        _meterFill.Size = new Vector2(MeterW * Mathf.Clamp(v, 0, 1.1f) / 1.1f, MeterH - 6);
+        _meterZone.Position = new Vector2(MeterW * zoneFrom / 1.1f, 0);
+        _meterZone.Size = new Vector2(MeterW * (zoneTo - zoneFrom) / 1.1f, MeterH);
+        _meterLabel.Text = label;
+    }
 
     public void SetStamina(float s, int streak)
     {

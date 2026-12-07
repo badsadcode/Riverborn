@@ -22,6 +22,20 @@ Build, then F5). Add `-- --low` for the Low graphics preset.
 
 The inside of a bend is the fast way upstream; the outside is deep and fast against you.
 
+**G2, the forest:** at the landing, `E` draws the canoe up and Kito goes ashore.
+
+| Input | Action |
+| --- | --- |
+| `W A S D`, `Shift`, mouse | Walk, run, look |
+| Hold and release the mouse (or `Space`) | Swing the axe: release at the top of the swing for a clean stroke. With the lever: heave |
+| `Q` (or `1` / `2`) | Axe / lever |
+| `F` | Take skids from the pile, lay them as rails, pick them up |
+| `E` | Beside the canoe: back on the river |
+
+Felling works like the real thing: notch the side you want the tree to fall, then the back cut opposite. Trim the
+crown, cut logs where you stand (the gold ring), and get them down the mud chute into the bay. Logs only roll
+sideways; push near one end to swing one round. Ebony sinks.
+
 ## BadWORLD
 Open `riverborn.badworld-game.json` in BadWORLD (or *Open game…*), click **Refresh from game**, edit, **Save**.
 The game applies your changes the next time it starts.

@@ -25,10 +25,12 @@ public sealed class Landing : IGroundEdit
     public readonly List<StandTree> Trees = new();
     private readonly float _chuteTop;
 
-    public Landing(RiverCourse r)
+    /// <param name="s">Where along the river (default: the course's forest landmark; BadWORLD's landing marker can move it).</param>
+    /// <param name="side">Which bank: +1 left, −1 right (looking downstream).</param>
+    public Landing(RiverCourse r, float? s = null, int? side = null)
     {
         Course = r;
-        S = r.Forest.S; Side = r.Forest.Side;
+        S = s ?? r.Forest.S; Side = side ?? r.Forest.Side;
         var c = r.At(S);
         Eta = r.NormalSurfaceAt(S);
         Bank = r.PointAt(S, Side * c.Width / 2);

@@ -79,10 +79,10 @@ public partial class VegetationStreamer : Node3D
         {
             if (_jobs >= MaxJobs) break;
             b.Busy = true; _jobs++;
-            var k = key; var course = World.Course; var field = World.Field; float density = Density;
+            var k = key; var course = World.Course; var field = World.Field; var landing = World.Landing; float density = Density;
             Task.Run(() =>
             {
-                var plants = Vegetation.Scatter(course, field, k.Item1 * BlockSize, k.Item2 * BlockSize, BlockSize, density);
+                var plants = Vegetation.Scatter(course, field, k.Item1 * BlockSize, k.Item2 * BlockSize, BlockSize, density, landing: landing);
                 _queue.Enqueue((k, BadWorldLink.RbBadWorld.ApplyPlants(plants)));
             });
         }

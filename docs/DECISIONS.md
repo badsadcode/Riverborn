@@ -29,3 +29,11 @@ SkeletonModifier3D solves two-bone IK for both arms onto a paddle whose hand pat
 **D11 BadWORLD world `kavela`.** Exported: terrain (2 m), the river spline, rocks/snags (move, turn, swap; rocks
 scale), Bosambe's huts, canopy trees and lily colonies (~16k objects), the trip start and the landing. A moved rock
 takes its eddy with it (overrides are applied to the course before the field is baked).
+**D12 (G2) Ground edits.** `RiverCourse.GroundEdits` shape the natural ground (the landing's chute first; BadWORLD
+sculpting can use the same hook). They apply wherever the ground is read, so they must be added before the field bake.
+**D13 The landing follows its marker.** Its layout (stand, chute, bay, skid pile, canoe spot) is computed from where
+BadWORLD's landing marker sits along the river; the clearing keeps the jungle out (Vegetation.Scatter takes the landing).
+**D14 Forest gameplay is the browser's, ported:** Felling/FallAnim/LogBody/Logs in Core (tested), ForestPlay in
+Godot. The axe swing scrubs BadCharacters' AxeChop wind-up (0–0.55 s) while the button is held and the blow lands
+when the clip reaches 0.82 s. Stand species without models of their own borrow bodies: iroko = kapok, obeche =
+musanga, ebony = fig. `--forestdemo` runs fell → trim → buck → heave through the player's own code.

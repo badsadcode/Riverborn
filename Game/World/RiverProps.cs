@@ -35,7 +35,7 @@ public partial class RiverProps : Node3D
                 AddChild(m);
             }
         var landing = MakeLanding();
-        landing.Transform = RbBadWorld.ResolveLanding(r);
+        landing.Transform = _w.LandingPole;
         AddChild(landing);
         for (int i = 0; i < HutCount; i++)
             if (RbBadWorld.ResolveHut(r, i) is { } xf)

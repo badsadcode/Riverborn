@@ -27,6 +27,9 @@ public partial class RiverWorld : Node3D
     public ShaderMaterial WaterMaterial { get; private set; } = null!;
     public ShaderMaterial TerrainMaterial { get; private set; } = null!;
     public VegetationStreamer Vegetation { get; private set; } = null!;
+    public Landing Landing { get; private set; } = null!;
+    /// <summary>The red-cloth pole (BadWORLD's landing marker).</summary>
+    public Transform3D LandingPole { get; private set; }
 
     /// <summary>Where the world is built around (set every frame by whoever the player is).</summary>
     public Vector3 Focus;
@@ -51,6 +54,11 @@ public partial class RiverWorld : Node3D
     {
         Course = new RiverCourse(seed);
         BadWorldLink.RbBadWorld.ApplyObstacles(Course); // Tom's moved rocks take their eddies along
+        // The forest landing follows its BadWORLD marker; its chute is cut into the ground before the field is baked.
+        LandingPole = BadWorldLink.RbBadWorld.ResolveLanding(Course);
+        var lp = Course.Project(LandingPole.Origin.X, LandingPole.Origin.Z);
+        Landing = new Landing(Course, Math.Clamp(lp.S, 60, Course.Length - 60), lp.N >= 0 ? 1 : -1);
+        Course.GroundEdits.Add(Landing);
         Field = new RiverField(Course);
         Env = new FieldEnv(Course, Field);
         Textures = new FieldTextures(Field);

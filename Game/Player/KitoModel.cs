@@ -44,9 +44,34 @@ public partial class KitoModel : Node3D
         Play(StartClip, 0);
     }
 
+    /// <summary>Hold a clip at one moment (scrubbing it from code, e.g. raising the axe while the button is held).</summary>
+    public void Pose(string clip, float time, float blend = 0.15f)
+    {
+        if (_anim == null || !_anim.HasAnimation(clip)) return;
+        if (_anim.CurrentAnimation != clip) _anim.Play(clip, blend);
+        _anim.SpeedScale = 0;
+        _anim.Seek(time, true);
+    }
+
+    /// <summary>Play a clip from a moment at a speed (e.g. the axe strike after the wind-up).</summary>
+    public void PlayFrom(string clip, float time, float speed = 1)
+    {
+        if (_anim == null || !_anim.HasAnimation(clip)) return;
+        if (_anim.CurrentAnimation != clip) _anim.Play(clip, 0.1f);
+        _anim.SpeedScale = speed;
+        _anim.Seek(time, true);
+    }
+
+    public float ClipTime => (float)(_anim?.CurrentAnimationPosition ?? 0);
+
+    /// <summary>A socket node of the BadCharacters rig (e.g. Socket_RightHand_Tool: +Z along the tool, origin in the palm).</summary>
+    public Node3D? Socket(string name) => FindChild(name, true, false) as Node3D;
+
     public void Play(string clip, float blend = 0.25f)
     {
+        if (_anim != null) _anim.SpeedScale = 1;
         if (_anim == null || !_anim.HasAnimation(clip)) { GD.PushWarning($"Kito has no clip '{clip}'"); return; }
+        if (_anim.CurrentAnimation == clip && _anim.IsPlaying()) return;
         _anim.Play(clip, blend);
     }
 

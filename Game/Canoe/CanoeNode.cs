@@ -19,6 +19,28 @@ public partial class CanoeNode : Node3D
     /// <summary>Set by tests and captures: no player input.</summary>
     public bool Autopilot;
     public event Action<CanoeEvent>? Event;
+    /// <summary>Drawn up on the bank (Kito ashore): not simulated, nobody aboard.</summary>
+    public bool Beached { get; private set; }
+
+    /// <summary>Draw the canoe up on the bank at (x, z), bow along <paramref name="yaw"/>; Kito climbs out.</summary>
+    public void Beach(float x, float z, float yaw, float ground)
+    {
+        Beached = true;
+        Sim.VX = Sim.VZ = Sim.YawRight = 0; Sim.Stroke = null; Sim.Holding = false;
+        Sim.X = x; Sim.Z = z; Sim.Psi = yaw;
+        Position = new Vector3(x, ground + 0.05f, z);
+        Rotation = new Vector3(0, yaw, 0);
+        _hull.Rotation = new Vector3(0.06f, 0, 0.08f);
+        _kito.Visible = false; _paddle.Visible = false;
+    }
+
+    /// <summary>Back on the water at (x, z) heading <paramref name="psi"/>, Kito aboard.</summary>
+    public void Launch(float x, float z, float psi)
+    {
+        Beached = false;
+        Sim.X = x; Sim.Z = z; Sim.Psi = psi; Sim.VX = Sim.VZ = Sim.YawRight = 0;
+        _kito.Visible = true; _paddle.Visible = true;
+    }
 
     private Node3D _hull = null!, _paddle = null!;
     private KitoModel _kito = null!;
@@ -52,7 +74,7 @@ public partial class CanoeNode : Node3D
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (Autopilot || Sim == null) return;
+        if (Autopilot || Sim == null || Beached) return;
         if (e is InputEventKey { Echo: false } k)
         {
             var key = k.PhysicalKeycode;
@@ -80,14 +102,14 @@ public partial class CanoeNode : Node3D
 
     public override void _PhysicsProcess(double delta)
     {
-        if (Sim == null) return;
+        if (Sim == null || Beached) return;
         Sim.Step((float)delta, World.Env);
         foreach (var ev in Sim.DrainEvents()) Event?.Invoke(ev);
     }
 
     public override void _Process(double delta)
     {
-        if (Sim == null) return;
+        if (Sim == null || Beached) return;
         _clock = (float)Time.GetTicksMsec() / 1000f; // the water shader's wave_time
         var f = World.Field;
         float fx = MathF.Sin(Sim.Psi), fz = MathF.Cos(Sim.Psi);

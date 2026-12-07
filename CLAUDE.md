@@ -35,6 +35,7 @@ Studio motto #001: *code shall remain understandable to whichever AI inherits th
 * `Game/World/` — `RiverWorld` (the one seamless world: field textures, streamed ground/water chunks, far mesh),
   `VegetationStreamer` (MultiMesh blocks), `RiverProps` (rocks, snags, landing, huts), `EnvironmentRig`.
 * `Game/Shaders/` — `River.gdshader` (borrowed from River, see its header), `Terrain.gdshader`.
+* `Game/Forest/` — `ForestPlay` (Kito ashore: felling, bucking, lever, skids), `ForestViews` (stand trees, logs, skids, boom).
 * `Game/Canoe/` — `CanoeNode` (sim, waves, paddle choreography), `PaddlerIK` (Kito's arms on the paddle).
 * `Game/Player/` — Kito's model. `Game/Debug/` — cameras. `Game/UI/` — HUD. `Game/Main.cs` — entry.
 * `Assets/Characters/Kito/` — `Kito.glb` + recipe. `Assets/Vegetation/` — Tom's packs (Rainforest, Riverbank Vol. 02;
@@ -42,4 +43,4 @@ Studio motto #001: *code shall remain understandable to whichever AI inherits th
 
 ## Checking a change
 * `--capture path.png` (waits for the world), `--shot=aerial|landing|side|front`, `--autopaddle=secs` (paddles upriver,
-  prints fps), `--novsync` (real frame rates), `--ikdebug`. G1 baseline on Tom's RTX 3080, 1600×900, High: 51–68 fps.
+  prints fps), `--ashore`, `--forestdemo` (fell, trim, buck, heave), `--shot=over` (the landing from above), `--novsync` (real frame rates), `--ikdebug`. G1 baseline on Tom's RTX 3080, 1600×900, High: 51–68 fps.

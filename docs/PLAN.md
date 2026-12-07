@@ -64,11 +64,18 @@ load. So, from G1 on:
    upriver with Kito animated in the canoe. *Must feel at least as good as the browser M0.* ✅ Built, waiting for
    Tom's verdict. Also in: Tom's vegetation packs on the banks, the water level model (idea 3's foundation).
 3. **G2 — The forest (parity with M1 Act 2).** Walk ashore, fell (notch + back cut), buck, lever,
-   skids, chute, bay, lashing.
-4. **G3 — Home (parity with M1).** Raft ride with a walkable raft (idea 2), verdict, village arrival. The full loop playable.
+   skids, chute, bay. ✅ Built (lashing moved to G3, next to the raft it makes).
+4. **G3 — Home (parity with M1).** Lashing the raft in the bay, the raft ride with a walkable raft (idea 2), verdict,
+   village arrival. The full loop playable.
 5. **G4 — Better than the original.** Brief M2: living river (wildlife, villagers, day/weather),
    irregular banks and obstacles, camping, music, a changing river (3), the sketchbook (6). Then M3 progression with
    the crew (4) and village placement (5), and M4 polish/release.
+
+## Look (Tom's question, 2026-12-07)
+
+Tom likes "stylized PBR with cinematic GI" (Pixar-like light). Possible in Godot 4.7 Forward+: SDFGI (on), VoxelGI
+for small places, leaf transmittance / subsurface scattering, volumetric sunbeams (on), DOF and bloom. Not available:
+real-time path tracing. Plan: a "golden light" look pass after G2, on Tom's go-ahead (art decision).
 
 ## Decided with Tom (2026-12-07)
 
