@@ -17,6 +17,7 @@ Check("High switches everything on",
 
 RiverTests.All(Check);
 TimberTests.All(Check);
+RaftTests.All(Check);
 
 Console.WriteLine(failed == 0 ? "All tests passed." : $"{failed} test(s) failed.");
 return failed == 0 ? 0 : 1;
