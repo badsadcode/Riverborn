@@ -1,0 +1,109 @@
+{
+  "version": 1,
+  "name": "Kito",
+  "seed": 1900,
+  "style": "chibi",
+  "theme": "casual",
+  "body": {
+    "race": "human",
+    "shape": {},
+    "height": 1.112,
+    "gender": 0.05,
+    "muscle": 0.35,
+    "fat": 0.1,
+    "headScale": 1,
+    "roundness": 0.625,
+    "legLength": -0.375,
+    "skin": "#5a3825"
+  },
+  "face": {
+    "eyes": "round",
+    "iris": "#2a1a10",
+    "mouth": "grin",
+    "brows": "thin",
+    "browColor": "#140d08",
+    "blush": false,
+    "nose": true,
+    "ears": false
+  },
+  "outfit": {
+    "hair": {
+      "id": "messy",
+      "color": "#140d08",
+      "color2": "#140d08"
+    },
+    "beard": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "head": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "mask": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "top": {
+      "id": "tee",
+      "color": "#e8731c",
+      "color2": "#e8731c"
+    },
+    "bottom": {
+      "id": "shorts",
+      "color": "#c0281e",
+      "color2": "#c0281e"
+    },
+    "legs": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "feet": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "hands": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "armor": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "belt": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "back": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "neck": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    },
+    "prop": {
+      "id": "none",
+      "color": "#222222",
+      "color2": "#222222"
+    }
+  },
+  "rig": {
+    "restPose": "T"
+  },
+  "mesh": {
+    "detail": "medium",
+    "shading": "smooth",
+    "morphs": true
+  }
+}

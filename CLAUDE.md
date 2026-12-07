@@ -1,0 +1,27 @@
+# Working on RIVERBORN (Godot)
+
+Bad Ideas Works. Tom is the founder/designer; Sage (Claude) engineers; Noor (ChatGPT) co-designs.
+Studio motto #001: *code shall remain understandable to whichever AI inherits this mess.*
+
+## Fixed choices
+* Godot **4.7.2 .NET** (`D:\GODOT472`), **C#** (.NET 8), **Forward+** with everything on in the High preset; a Low preset
+  (`-- --low`) must stay smooth on office PCs. Third-person camera. Solo game.
+* Design brief: `docs/Riverborn.md` (copied from the browser prototype, now the source of truth). Plan: `docs/PLAN.md`.
+* The browser M1 (`badsadcode/LastVein`, `games/riverborn`) is the design prototype: port its sims, don't diverge silently.
+* Hero **Kito** is a BadCharacters **chibi** GLB. Regenerate with `tools/make-kito.ts` (header says how).
+* External repos are **sources, never modified**: LastVein (Riverborn sims), BadCharacters (Kito), Tom's Godot
+  **River** (`D:\Sage\_refs\river`: water/terrain shaders, buoyancy).
+
+## How to work
+* Decide technical things yourself and log them in `docs/DECISIONS.md`. Ask Tom before artistic decisions (looks, palette, tone).
+* Commit small, push often. No pull requests unless Tom asks.
+* Headless tests: `dotnet run --project Tests/Core.Tests -c Release`.
+* Check a build: `dotnet build Riverborn.csproj`, then
+  `Godot_v4.7.2-stable_mono_win64_console.exe --path . -- --capture D:/Sage/Riverborn/captures/x.png` (add `--low`).
+  Grep the output for `ERROR` / `SHADER ERROR`. Godot does not allow `return` in `fragment()`.
+
+## Layout
+* `Game/Core/` — pure C# (no Godot types), tested headlessly. Sims go here.
+* `Game/World/` — environment, river, terrain, vegetation. `Game/Player/` — Kito. `Game/Debug/` — cameras, HUD.
+* `Game/Main.cs` — entry and the current test scene.
+* `Assets/Characters/Kito/` — `Kito.glb` + `Kito.badchar.json`.
