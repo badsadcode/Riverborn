@@ -46,10 +46,10 @@ public partial class EnvironmentRig : Node3D
             // Humid air: distance haze always, volumetric mist and sunbeams on High.
             FogEnabled = true,
             FogLightColor = new Color(0.72f, 0.76f, 0.70f),
-            FogDensity = 0.0025f,
+            FogDensity = 0.0012f,
             FogSkyAffect = 0.3f,
             VolumetricFogEnabled = q.VolumetricFog,
-            VolumetricFogDensity = 0.012f,
+            VolumetricFogDensity = 0.005f,
             VolumetricFogAlbedo = new Color(0.86f, 0.88f, 0.82f),
             VolumetricFogAnisotropy = 0.6f, // light scatters forward: god rays toward the sun
 

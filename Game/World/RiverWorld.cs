@@ -26,11 +26,12 @@ public partial class RiverWorld : Node3D
     public FieldTextures Textures { get; private set; } = null!;
     public ShaderMaterial WaterMaterial { get; private set; } = null!;
     public ShaderMaterial TerrainMaterial { get; private set; } = null!;
+    public VegetationStreamer Vegetation { get; private set; } = null!;
 
     /// <summary>Where the world is built around (set every frame by whoever the player is).</summary>
     public Vector3 Focus;
     /// <summary>All near chunks within reach are built (for captures and tests).</summary>
-    public bool Settled => _pending.Count == 0 && _jobs == 0 && _wanted == _chunks.Count && _farBuilt;
+    public bool Settled => _pending.Count == 0 && _jobs == 0 && _wanted == _chunks.Count && _farBuilt && Vegetation.Settled;
 
     private sealed class Chunk { public int Lod; public MeshInstance3D? Ground, Water; public bool Building; }
     private sealed record Built(int Cx, int Cz, int Lod, MeshData Ground, MeshData? Water);
@@ -76,6 +77,8 @@ public partial class RiverWorld : Node3D
         _waterRoot = new Node3D { Name = "Water", Position = new Vector3(Field.OX, 0, Field.OZ) };
         AddChild(_waterRoot);
         AddChild(new RiverProps(this) { Name = "Props" });
+        Vegetation = new VegetationStreamer { Name = "Vegetation", World = this };
+        AddChild(Vegetation);
     }
 
     /// <summary>Rocks for the water shader's pillows and hollows (field-local, up to 64).</summary>
@@ -100,6 +103,7 @@ public partial class RiverWorld : Node3D
     {
         if (Course == null) return;
         WaterMaterial.SetShaderParameter("wave_time", (float)Time.GetTicksMsec() / 1000f);
+        Vegetation.Focus = Focus;
         UpdateChunks();
         UpdateFar();
     }
@@ -144,11 +148,11 @@ public partial class RiverWorld : Node3D
             if (!_chunks.TryGetValue((b.Cx, b.Cz), out var c)) continue;
             Free(c);
             c.Lod = b.Lod; c.Building = false;
-            c.Ground = new MeshInstance3D { Mesh = ToMesh(b.Ground), MaterialOverride = TerrainMaterial };
+            c.Ground = new MeshInstance3D { Mesh = ToMesh(b.Ground), MaterialOverride = TerrainMaterial, GIMode = b.Lod <= 2 ? GeometryInstance3D.GIModeEnum.Static : GeometryInstance3D.GIModeEnum.Disabled };
             AddChild(c.Ground);
             if (b.Water != null)
             {
-                c.Water = new MeshInstance3D { Mesh = ToMesh(b.Water), MaterialOverride = WaterMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+                c.Water = new MeshInstance3D { Mesh = ToMesh(b.Water), MaterialOverride = WaterMaterial, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, GIMode = GeometryInstance3D.GIModeEnum.Disabled };
                 _waterRoot.AddChild(c.Water);
             }
         }

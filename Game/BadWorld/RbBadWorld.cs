@@ -118,12 +118,42 @@ public static class RbBadWorld
         return m.Outcome == Outcome.Delete ? RiverProps.LandingTransform(r) : m.Transform;
     }
 
+    // ------------------------------------------------------------------ vegetation
+
+    /// <summary>Plants BadWORLD can edit: canopy trees and lily colonies (understory, reeds and vines are too many).</summary>
+    public static bool Editable(Vegetation.Plant p) => p.Layer is Vegetation.Layer.Canopy or Vegetation.Layer.Water && p.Sub == 0;
+    public static string PlantId(Vegetation.Plant p) => $"{Game}:plant/{p.Layer.ToString().ToLowerInvariant()}/{p.Cx}_{p.Cz}";
+    public static string FloraAsset(int model) => $"{Game}:flora/{BadWorldGodot.Slug(System.IO.Path.GetFileNameWithoutExtension(Vegetation.Models[model].File))}";
+    public static Transform3D PlantTransform(Vegetation.Plant p) => BadWorldGodot.Placed(new Vector3(p.X, p.Y, p.Z), p.Yaw, p.Scale);
+
+    /// <summary>Tom's changes to one block's plants (worker threads: thread-safe). A deleted tree takes its vine along.</summary>
+    public static List<Vegetation.Plant> ApplyPlants(List<Vegetation.Plant> plants)
+    {
+        if (!BadWorldOverrides.Active) return plants;
+        var result = new List<Vegetation.Plant>(plants.Count);
+        var gone = new HashSet<(int, int)>();
+        foreach (var p in plants)
+        {
+            if (!Editable(p)) { if (!(p.Layer == Vegetation.Layer.Vines && gone.Contains((p.Cx, p.Cz)))) result.Add(p); continue; }
+            var res = BadWorldOverrides.Resolve(PlantId(p), PlantTransform(p), FloraAsset(p.Model));
+            if (res.Outcome == Outcome.Delete) { gone.Add((p.Cx, p.Cz)); continue; }
+            if (res.Outcome != Outcome.Change) { result.Add(p); continue; }
+            var t = BadWorldGodot.ToGodot(res.Xform);
+            int model = Vegetation.Models.FindIndex(m => FloraAsset(m.Index) == res.Asset);
+            if (model < 0) { gone.Add((p.Cx, p.Cz)); BadWorldOverrides.AddForeign(PlantId(p), res.Asset, res.Xform); continue; }
+            result.Add(p with { Model = model, X = t.Origin.X, Y = t.Origin.Y, Z = t.Origin.Z, Yaw = BadWorldGodot.YawOf(t), Scale = BadWorldGodot.ScaleOf(t) });
+        }
+        return result;
+    }
+
     /// <summary>Models for hand-placed objects: our own props; Tom's imports are found by the kit.</summary>
     public static Node3D? Make(string asset) => asset switch
     {
         RockAsset => RiverProps.MakeRock(),
         SnagAsset => RiverProps.MakeSnag(),
         HutAsset => RiverProps.MakeHut(),
+        _ when Vegetation.Models.FindIndex(m => FloraAsset(m.Index) == asset) is int i and >= 0 =>
+            GD.Load<PackedScene>("res://Assets/Vegetation/" + Vegetation.Models[i].File).Instantiate<Node3D>(),
         _ => null,
     };
 
@@ -174,6 +204,21 @@ public static class RbBadWorld
         export.Writer.NameLayer("village", "Bosambe");
         for (int i = 0; i < RiverProps.HutCount; i++)
             export.Add("village", HutId(i), HutAsset, RiverProps.HutTransform(r, i), $"Hut {i + 1}", $"{Game}:place/bosambe");
+
+        // Vegetation: every model is a placeable asset (Tom can plant more by hand); canopy trees and lily colonies
+        // are objects. Plants keep only a heading (no tilt) and scale evenly.
+        foreach (var m in Vegetation.Models)
+            export.SceneAsset(FloraAsset(m.Index), $"{m.Family} {System.IO.Path.GetFileNameWithoutExtension(m.File)[^1]}", $"flora/{m.Layer.ToString().ToLowerInvariant()}", "res://Assets/Vegetation/" + m.File);
+        var field = new RiverField(r);
+        export.Writer.NameLayer("trees", "Trees");
+        export.Writer.NameLayer("lilies", "Water lilies");
+        const float block = 128f;
+        for (float bz = MathF.Floor(reg.Position.Y / block) * block; bz < reg.End.Y; bz += block)
+        for (float bx = MathF.Floor(reg.Position.X / block) * block; bx < reg.End.X; bx += block)
+            foreach (var p in Vegetation.Scatter(r, field, bx, bz, block))
+                if (Editable(p))
+                    export.AddLocked(p.Layer == Vegetation.Layer.Water ? "lilies" : "trees", PlantId(p), FloraAsset(p.Model), PlantTransform(p), null,
+                        new[] { Placement.LockTilt, Placement.LockScaleAxes }, Vegetation.Models[p.Model].Family.ToLowerInvariant());
 
         export.Writer.NameLayer("markers", "Markers");
         export.AddMarker("markers", StartId, StartMarker, StartTransform(r), null, null, "Trip start", Placement.LockDelete);

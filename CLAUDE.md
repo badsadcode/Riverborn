@@ -29,7 +29,17 @@ Studio motto #001: *code shall remain understandable to whichever AI inherits th
 * Every new generator follows the BadWORLD rules in `docs/PLAN.md`.
 
 ## Layout
-* `Game/Core/` — pure C# (no Godot types), tested headlessly. Sims go here.
-* `Game/World/` — environment, river, terrain, vegetation. `Game/Player/` — Kito. `Game/Debug/` — cameras, HUD.
-* `Game/Main.cs` — entry and the current test scene (`Game/Core/TestBank.cs` + `Game/World/TestBankView.cs`).
-* `Assets/Characters/Kito/` — `Kito.glb` + `Kito.badchar.json`.
+* `Game/Core/` — pure C# (no Godot types), tested headlessly: `RiverCourse` (meanders, depth, flow, ground, water
+  level `Stage`), `RiverField` (the baked grid), `CanoeSim`, `SurfaceWaves` (mirror of the shader's waves: change
+  both together), `Vegetation` (where Tom's packs grow), `Noise`, `Quality`.
+* `Game/World/` — `RiverWorld` (the one seamless world: field textures, streamed ground/water chunks, far mesh),
+  `VegetationStreamer` (MultiMesh blocks), `RiverProps` (rocks, snags, landing, huts), `EnvironmentRig`.
+* `Game/Shaders/` — `River.gdshader` (borrowed from River, see its header), `Terrain.gdshader`.
+* `Game/Canoe/` — `CanoeNode` (sim, waves, paddle choreography), `PaddlerIK` (Kito's arms on the paddle).
+* `Game/Player/` — Kito's model. `Game/Debug/` — cameras. `Game/UI/` — HUD. `Game/Main.cs` — entry.
+* `Assets/Characters/Kito/` — `Kito.glb` + recipe. `Assets/Vegetation/` — Tom's packs (Rainforest, Riverbank Vol. 02;
+  the zips stay out of git).
+
+## Checking a change
+* `--capture path.png` (waits for the world), `--shot=aerial|landing|side|front`, `--autopaddle=secs` (paddles upriver,
+  prints fps), `--novsync` (real frame rates), `--ikdebug`. G1 baseline on Tom's RTX 3080, 1600×900, High: 51–68 fps.

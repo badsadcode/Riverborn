@@ -1,0 +1,25 @@
+File,Family,Variant,Width X (m),Height Y (m),Depth Z (m),Triangles,Leaf count,Optional LOD1 file,LOD1 triangles
+Trees/Kapok_A.glb,Kapok,A,4.19,6.65,4.82,10150,692,LOD1/Trees/Kapok_A_LOD1.glb,4122
+Trees/Kapok_B.glb,Kapok,B,6.87,9.87,7.51,12610,884,LOD1/Trees/Kapok_B_LOD1.glb,4870
+Trees/Kapok_C.glb,Kapok,C,11.53,13.98,10.78,15358,1100,LOD1/Trees/Kapok_C_LOD1.glb,5754
+Trees/Rainforest_Fig_A.glb,Rainforest Fig,A,4.42,4.92,4.6,10766,692,LOD1/Trees/Rainforest_Fig_A_LOD1.glb,4782
+Trees/Rainforest_Fig_B.glb,Rainforest Fig,B,7.0,7.64,6.1,13426,884,LOD1/Trees/Rainforest_Fig_B_LOD1.glb,5718
+Trees/Rainforest_Fig_C.glb,Rainforest Fig,C,11.19,10.99,9.94,16354,1100,LOD1/Trees/Rainforest_Fig_C_LOD1.glb,6806
+Trees/African_Mahogany_A.glb,African Mahogany,A,3.38,6.06,3.81,10139,692,LOD1/Trees/African_Mahogany_A_LOD1.glb,4087
+Trees/African_Mahogany_B.glb,African Mahogany,B,5.22,9.36,5.55,12610,884,LOD1/Trees/African_Mahogany_B_LOD1.glb,4862
+Trees/African_Mahogany_C.glb,African Mahogany,C,7.18,12.43,6.75,15358,1100,LOD1/Trees/African_Mahogany_C_LOD1.glb,5766
+Trees/Raffia_Palm_A.glb,Raffia Palm,A,3.51,4.43,3.9,9564,576,LOD1/Trees/Raffia_Palm_A_LOD1.glb,4544
+Trees/Raffia_Palm_B.glb,Raffia Palm,B,3.83,6.35,4.25,5528,336,LOD1/Trees/Raffia_Palm_B_LOD1.glb,2564
+Trees/Raffia_Palm_C.glb,Raffia Palm,C,5.45,8.75,5.29,6274,384,LOD1/Trees/Raffia_Palm_C_LOD1.glb,2918
+Understory/Riverbank_Shrub_A.glb,Riverbank Shrub,A,1.28,0.86,1.35,3180,240,,
+Understory/Riverbank_Shrub_B.glb,Riverbank Shrub,B,2.38,1.29,2.37,4602,351,,
+Understory/Riverbank_Shrub_C.glb,Riverbank Shrub,C,3.48,1.92,3.19,6240,480,,
+Understory/Arrowleaf_A.glb,Arrowleaf,A,1.35,0.73,1.56,416,13,,
+Understory/Arrowleaf_B.glb,Arrowleaf,B,2.05,1.09,2.12,703,19,,
+Understory/Arrowleaf_C.glb,Arrowleaf,C,3.28,1.5,2.94,925,25,,
+Vines/Twisted_Liana_A.glb,Twisted Liana,A,0.73,1.91,0.59,1194,15,,
+Vines/Twisted_Liana_B.glb,Twisted Liana,B,1.48,3.22,1.64,1932,30,,
+Vines/Twisted_Liana_C.glb,Twisted Liana,C,3.16,5.27,2.07,2602,41,,
+Vines/Vine_Curtain_A.glb,Vine Curtain,A,1.16,1.52,0.6,3528,63,,
+Vines/Vine_Curtain_B.glb,Vine Curtain,B,2.45,2.77,0.92,5064,99,,
+Vines/Vine_Curtain_C.glb,Vine Curtain,C,5.04,4.38,2.06,7050,143,,

@@ -1,3 +1,4 @@
+using System.Linq;
 using Godot;
 
 namespace Riverborn.Canoe;
@@ -15,6 +16,7 @@ public partial class PaddlerIK : SkeletonModifier3D
     public Vector3 LeftPole, RightPole;
     /// <summary>Chest twist (rad, + turns left) and forward lean (rad).</summary>
     public float Twist, Lean;
+    public bool Debug = OS.GetCmdlineUserArgs().Contains("--ikdebug");
 
     private int _lu = -1, _ll, _lh, _ru, _rl, _rh, _chest;
 
@@ -37,6 +39,11 @@ public partial class PaddlerIK : SkeletonModifier3D
         var toSkel = sk.GlobalTransform.AffineInverse();
         Solve(sk, _lu, _ll, _lh, toSkel * LeftTarget, toSkel.Basis * LeftPole);
         Solve(sk, _ru, _rl, _rh, toSkel * RightTarget, toSkel.Basis * RightPole);
+        if (Debug && Engine.GetProcessFrames() % 60 == 0)
+        {
+            var hand = sk.GetBoneGlobalPose(_lh).Origin; var sh = sk.GetBoneGlobalPose(_lu).Origin;
+            GD.Print($"[ik] L target(skel) {toSkel * LeftTarget} hand {hand} shoulder {sh} arm {(sk.GetBoneGlobalPose(_ll).Origin - sh).Length():0.000}+{(hand - sk.GetBoneGlobalPose(_ll).Origin).Length():0.000} skelScale {sk.GlobalTransform.Basis.Scale}");
+        }
     }
 
     /// <summary>Two-bone IK in skeleton space: aim the upper arm so the elbow bends toward the pole, then the forearm at the target.</summary>

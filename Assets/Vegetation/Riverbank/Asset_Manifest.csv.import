@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://d3gju6n13k3yv"
+
+[deps]
+
+files=["res://Assets/Vegetation/Riverbank/Asset_Manifest.Family.translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Variant.translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Width X (m).translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Height Y (m).translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Depth Z (m).translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Triangles.translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Optional LOD1 file.translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.LOD1 triangles.translation"]
+
+source_file="res://Assets/Vegetation/Riverbank/Asset_Manifest.csv"
+dest_files=["res://Assets/Vegetation/Riverbank/Asset_Manifest.Family.translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Variant.translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Width X (m).translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Height Y (m).translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Depth Z (m).translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Triangles.translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.Optional LOD1 file.translation", "res://Assets/Vegetation/Riverbank/Asset_Manifest.LOD1 triangles.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

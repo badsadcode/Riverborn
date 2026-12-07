@@ -1,0 +1,25 @@
+File,Family,Variant,Width X (m),Height Y (m),Depth Z (m),Triangles,Optional LOD1 file,LOD1 triangles
+Trees/Stilt-root_Mangrove_A.glb,Stilt-root Mangrove,A,3.22,3.77,3.08,8578,LOD1/Trees/Stilt-root_Mangrove_A_LOD1.glb,3606
+Trees/Stilt-root_Mangrove_B.glb,Stilt-root Mangrove,B,4.63,5.8,5.09,11598,LOD1/Trees/Stilt-root_Mangrove_B_LOD1.glb,4790
+Trees/Stilt-root_Mangrove_C.glb,Stilt-root Mangrove,C,6.25,7.63,6.61,29896,LOD1/Trees/Stilt-root_Mangrove_C_LOD1.glb,11792
+Trees/Umbrella_Musanga_A.glb,Umbrella Musanga,A,3.36,4.33,2.51,8748,LOD1/Trees/Umbrella_Musanga_A_LOD1.glb,3672
+Trees/Umbrella_Musanga_B.glb,Umbrella Musanga,B,4.94,6.86,4.69,10628,LOD1/Trees/Umbrella_Musanga_B_LOD1.glb,4628
+Trees/Umbrella_Musanga_C.glb,Umbrella Musanga,C,8.02,9.75,7.79,12100,LOD1/Trees/Umbrella_Musanga_C_LOD1.glb,5316
+Thickets/River_Bamboo_A.glb,River Bamboo,A,1.7,2.05,1.38,6870,LOD1/Thickets/River_Bamboo_A_LOD1.glb,4406
+Thickets/River_Bamboo_B.glb,River Bamboo,B,2.76,3.58,2.55,12204,LOD1/Thickets/River_Bamboo_B_LOD1.glb,7496
+Thickets/River_Bamboo_C.glb,River Bamboo,C,4.53,5.56,4.85,18804,LOD1/Thickets/River_Bamboo_C_LOD1.glb,11368
+Understory/Feather_Fern_A.glb,Feather Fern,A,1.35,0.47,1.16,3717,,
+Understory/Feather_Fern_B.glb,Feather Fern,B,2.27,0.68,1.68,5681,,
+Understory/Feather_Fern_C.glb,Feather Fern,C,3.26,1.07,3.18,7837,,
+Wetlands/Papyrus_Sedge_A.glb,Papyrus Sedge,A,1.09,0.99,1.01,5814,,
+Wetlands/Papyrus_Sedge_B.glb,Papyrus Sedge,B,2.03,1.52,1.85,11772,,
+Wetlands/Papyrus_Sedge_C.glb,Papyrus Sedge,C,2.98,2.54,2.98,19392,,
+Understory/Scarlet_Forest_Ginger_A.glb,Scarlet Forest Ginger,A,0.67,0.8,0.67,1050,,
+Understory/Scarlet_Forest_Ginger_B.glb,Scarlet Forest Ginger,B,1.23,1.24,1.24,1632,,
+Understory/Scarlet_Forest_Ginger_C.glb,Scarlet Forest Ginger,C,1.57,1.63,1.51,2334,,
+Water/Water_Lily_Colony_A.glb,Water Lily Colony,A,0.97,0.17,0.71,978,,
+Water/Water_Lily_Colony_B.glb,Water Lily Colony,B,1.39,0.3,1.34,1502,,
+Water/Water_Lily_Colony_C.glb,Water Lily Colony,C,2.35,0.47,1.9,2014,,
+Wetlands/River_Reed_Tuft_A.glb,River Reed Tuft,A,1.03,0.74,1.11,1096,,
+Wetlands/River_Reed_Tuft_B.glb,River Reed Tuft,B,1.88,1.25,1.81,1748,,
+Wetlands/River_Reed_Tuft_C.glb,River Reed Tuft,C,2.37,1.83,2.87,2375,,

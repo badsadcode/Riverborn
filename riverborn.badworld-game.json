@@ -3,7 +3,7 @@
   "extends": "D:/Sage/BadWORLD/integrations/godot/godot.badworld-game.json",
   "game": "riverborn",
   "name": "Riverborn",
-  "world": "testbank",
+  "world": "kavela",
   "gameRoot": ".",
-  "overrides": "data/world/testbank.overrides.json"
+  "overrides": "data/world/kavela.overrides.json"
 }

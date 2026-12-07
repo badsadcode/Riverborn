@@ -61,7 +61,8 @@ load. So, from G1 on:
    Kito imported and standing in a lit test scene with the full Forward+ environment. ✅
    BadWORLD round trip on the test scene (export, overrides, markers, test mode). ✅
 2. **G1 — The river (parity with M0).** One streamed, seamless world (idea 1). Course, flow field, water, terrain, banks, canoe paddling
-   upriver with Kito animated in the canoe. *Must feel at least as good as the browser M0.*
+   upriver with Kito animated in the canoe. *Must feel at least as good as the browser M0.* ✅ Built, waiting for
+   Tom's verdict. Also in: Tom's vegetation packs on the banks, the water level model (idea 3's foundation).
 3. **G2 — The forest (parity with M1 Act 2).** Walk ashore, fell (notch + back cut), buck, lever,
    skids, chute, bay, lashing.
 4. **G3 — Home (parity with M1).** Raft ride with a walkable raft (idea 2), verdict, village arrival. The full loop playable.

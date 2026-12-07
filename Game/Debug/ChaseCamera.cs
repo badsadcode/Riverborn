@@ -12,6 +12,8 @@ public partial class ChaseCamera : Camera3D
     public Node3D? Target;
     public float Distance = 7.5f, Height = 2.6f;
     public float OrbitYaw, OrbitPitch = -0.22f;
+    /// <summary>Keep the orbit offset (captures).</summary>
+    public bool HoldOrbit;
     private float _yaw;
     private double _sinceOrbit = 10;
 
@@ -37,7 +39,7 @@ public partial class ChaseCamera : Camera3D
         if (Target == null) return;
         float dt = (float)delta;
         _sinceOrbit += delta;
-        if (_sinceOrbit > 3) OrbitYaw = Mathf.LerpAngle(OrbitYaw, 0, Mathf.Clamp(dt * 0.8f, 0, 1));
+        if (_sinceOrbit > 3 && !HoldOrbit) OrbitYaw = Mathf.LerpAngle(OrbitYaw, 0, Mathf.Clamp(dt * 0.8f, 0, 1));
         _yaw = Mathf.LerpAngle(_yaw, Target.GlobalRotation.Y, Mathf.Clamp(dt * 2.5f, 0, 1));
         float yaw = _yaw + OrbitYaw;
         var look = Target.GlobalPosition + new Vector3(0, 1.0f, 0);

@@ -12,3 +12,20 @@ generator is built to its rules (PLAN.md). The game project has `ImplicitUsings`
 ambiguous otherwise (Godot vs System.IO), and the kit copies must not be edited. Kito's start is a marker whose
 `clip` field Tom can set. Export verified byte-identical twice; test mode applies delete/move/scale/marker/placed and
 exits 1 on a conflict.
+**D6 (G1) One field for the whole river.** The course is short enough (281 × 1271 m at 1 m) to bake in 0.2 s, so
+there are no segments: Tom's River shader reads one flow/shape texture pair in field-local coordinates
+(frame_rot = identity, no clips). Rebaking after a water-level change is cheap (idea 3).
+**D7 Water level over a fixed bed.** `RiverCourse.Stage` raises the surface; depth = surface − ground. The surface
+slopes 0.0008 downstream. Rocks and snags are no longer part of the ground (the browser baked them in, which made
+3 m cliffs): they are models and canoe obstacles.
+**D8 Streaming.** 64 m ground chunks with skirts at 1/2/4/8 m detail out to 704 m, one far mesh (8 m) with a hole
+under them, rebuilt every 96 m. Meshes are computed on worker threads, uploaded a few per frame.
+**D9 Vegetation.** Tom's packs, scattered per layer on cell grids with a seed per cell (BadWORLD ids =
+layer + cell). 128 m MultiMesh blocks in three tiers (full / LOD1 + small plants / LOD1 trees). Only trees cast
+shadows and nothing is voxelised into SDFGI: together those took High from ~35 to ~60 fps. Low halves the density.
+**D10 Paddling without a clip.** BadCharacters has no canoe-paddling clip: Kito sits (SitGround) and a
+SkeletonModifier3D solves two-bone IK for both arms onto a paddle whose hand paths fit his 21 cm arms. A real
+`PaddleCanoe` clip in BadCharacters would look better.
+**D11 BadWORLD world `kavela`.** Exported: terrain (2 m), the river spline, rocks/snags (move, turn, swap; rocks
+scale), Bosambe's huts, canopy trees and lily colonies (~16k objects), the trip start and the landing. A moved rock
+takes its eddy with it (overrides are applied to the course before the field is baked).
