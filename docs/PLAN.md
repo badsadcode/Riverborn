@@ -30,10 +30,25 @@ that repo (to be copied into `docs/` here and kept as the source of truth from n
 
 The pure C# core (no Godot types) runs headless tests: `dotnet run --project Tests/Core.Tests`.
 
+## BadWORLD rules (every generator)
+
+Tom polishes the world in BadWORLD (`D:\Sage\BadWORLD`); his changes come back as overrides the game applies at
+load. So, from G1 on:
+
+- **Stable ids** from the generator's inputs: `riverborn:tree/<reach>/<cell>`, `riverborn:landing/<name>`...
+- **A seed per object** (`TestBank.Rand(index, channel)`), never one random sequence shared by a group.
+- **One placement function** used by both the game and the export.
+- **Pure height and water functions** (the river course gives both), and the course as a `river` spline.
+- **Gameplay state stays out of the world**: felled trees, logs and the raft are state, not foundation.
+- **Markers** for gameplay spots: the landing, the raft bay, villagers, wildlife haunts, commission givers.
+- **Terrain sculpting** (BadWORLD's height edits) in G1, wherever the ground height is read, *including* the
+  flow field and water, so a sculpted bank also changes the current.
+
 ## Milestones
 
 1. **G0 — Skeleton.** Repo, project, CLAUDE.md, decisions log, test project, launch .bat files,
-   Kito imported and standing in a lit test scene with the full Forward+ environment.
+   Kito imported and standing in a lit test scene with the full Forward+ environment. ✅
+   BadWORLD round trip on the test scene (export, overrides, markers, test mode). ✅
 2. **G1 — The river (parity with M0).** Course, flow field, water, terrain, banks, canoe paddling
    upriver with Kito animated in the canoe. *Must feel at least as good as the browser M0.*
 3. **G2 — The forest (parity with M1 Act 2).** Walk ashore, fell (notch + back cut), buck, lever,

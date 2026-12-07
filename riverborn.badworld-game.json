@@ -1,0 +1,9 @@
+{
+  "format": "badworld.game/1",
+  "extends": "D:/Sage/BadWORLD/integrations/godot/godot.badworld-game.json",
+  "game": "riverborn",
+  "name": "Riverborn",
+  "world": "testbank",
+  "gameRoot": ".",
+  "overrides": "data/world/testbank.overrides.json"
+}

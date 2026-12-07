@@ -7,3 +7,4 @@ Tests/**/obj/
 captures/
 dist/
 *.user
+/.badworld/

@@ -7,3 +7,8 @@ TAA, 8k sun shadows, AgX tonemapping. Low: none of the costly ones, FXAA, 2k sha
 checkout, so his recipe is versioned here. Chibi style (Tom), medium detail, all 202 clips in one GLB. BadCharacters
 exports clips as play-once; `KitoModel` marks the repeating ones as looping.
 **D4 Structure** follows River: pure C# in `Game/Core/` with a console test project that links those files.
+**D5 BadWORLD from G0.** Kit installed in `Game/BadWorld` (BadWORLD ffdfaa6) before the real world exists, so every
+generator is built to its rules (PLAN.md). The game project has `ImplicitUsings` off: the kit's `FileAccess` is
+ambiguous otherwise (Godot vs System.IO), and the kit copies must not be edited. Kito's start is a marker whose
+`clip` field Tom can set. Export verified byte-identical twice; test mode applies delete/move/scale/marker/placed and
+exits 1 on a conflict.

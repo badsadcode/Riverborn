@@ -20,8 +20,16 @@ Studio motto #001: *code shall remain understandable to whichever AI inherits th
   `Godot_v4.7.2-stable_mono_win64_console.exe --path . -- --capture D:/Sage/Riverborn/captures/x.png` (add `--low`).
   Grep the output for `ERROR` / `SHADER ERROR`. Godot does not allow `return` in `fragment()`.
 
+## BadWORLD (Tom's world editor, `D:\Sage\BadWORLD`)
+* Guide: `D:\Sage\BadWORLD\docs\GAME_INTEGRATION.md`. Kit copies in `Game/BadWorld/Kit` and `Bridge`: never edit,
+  rerun `D:\Sage\BadWORLD\integrations\godot\install.ps1 D:\Sage\Riverborn Game/BadWorld` to update.
+* Riverborn's glue: `Game/BadWorld/RbBadWorld.cs`. Profile: `riverborn.badworld-game.json`. Tom's edits land in
+  `data/world/<world>.overrides.json` + `CHANGES.md` (commit them; act on his notes).
+* Switches (after `--`): `--badworld-export=<dir>`, `--badworldtest` (exit 1 on conflicts), `--nooverrides`.
+* Every new generator follows the BadWORLD rules in `docs/PLAN.md`.
+
 ## Layout
 * `Game/Core/` — pure C# (no Godot types), tested headlessly. Sims go here.
 * `Game/World/` — environment, river, terrain, vegetation. `Game/Player/` — Kito. `Game/Debug/` — cameras, HUD.
-* `Game/Main.cs` — entry and the current test scene.
+* `Game/Main.cs` — entry and the current test scene (`Game/Core/TestBank.cs` + `Game/World/TestBankView.cs`).
 * `Assets/Characters/Kito/` — `Kito.glb` + `Kito.badchar.json`.

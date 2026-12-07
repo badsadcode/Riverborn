@@ -18,6 +18,9 @@ public partial class KitoModel : Node3D
         "AxeChop", "Saw", "SitIdle", "SitGround", "PushCart",
     };
 
+    /// <summary>The clip he starts with (BadWORLD's start marker can choose it).</summary>
+    public string StartClip { get; set; } = "Idle";
+
     private AnimationPlayer? _anim;
 
     public IReadOnlyList<string> Clips => _anim?.GetAnimationList() ?? System.Array.Empty<string>();
@@ -33,7 +36,7 @@ public partial class KitoModel : Node3D
 
         foreach (var name in _anim.GetAnimationList())
             if (Looping.Contains(name)) _anim.GetAnimation(name).LoopMode = Animation.LoopModeEnum.Linear;
-        Play("Idle");
+        Play(StartClip, 0);
     }
 
     public void Play(string clip, float blend = 0.25f)

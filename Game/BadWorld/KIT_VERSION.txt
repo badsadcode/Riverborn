@@ -1,0 +1,1 @@
+BadWORLD ffdfaa6 (installed 2026-12-07). Don't edit Bridge/ or Kit/ here: change them in BadWORLD and run integrations/godot/install.ps1 again.

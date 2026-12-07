@@ -13,3 +13,7 @@ Needs the .NET 8 SDK and Godot 4.7.2 .NET. Double-click **Play Riverborn.bat** (
 Build, then F5). Add `-- --low` for the Low graphics preset.
 
 **G0 test scene:** keys 1–9 play Kito's clips · right mouse orbits · wheel zooms · Esc quits.
+
+## BadWORLD
+Open `riverborn.badworld-game.json` in BadWORLD (or *Open game…*), click **Refresh from game**, edit, **Save**.
+The game applies your changes the next time it starts.
