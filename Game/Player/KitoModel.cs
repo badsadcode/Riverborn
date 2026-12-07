@@ -21,7 +21,11 @@ public partial class KitoModel : Node3D
     /// <summary>The clip he starts with (BadWORLD's start marker can choose it).</summary>
     public string StartClip { get; set; } = "Idle";
 
+    /// <summary>Face +Z (the GLB's own forward, e.g. sitting in the canoe) instead of Godot's usual −Z.</summary>
+    public bool FacePlusZ { get; set; }
+
     private AnimationPlayer? _anim;
+    public Skeleton3D? Skeleton { get; private set; }
 
     public IReadOnlyList<string> Clips => _anim?.GetAnimationList() ?? System.Array.Empty<string>();
     public string Current => _anim?.CurrentAnimation ?? "";
@@ -29,8 +33,9 @@ public partial class KitoModel : Node3D
     public override void _Ready()
     {
         var model = GD.Load<PackedScene>(ScenePath).Instantiate<Node3D>();
-        model.RotationDegrees = new Vector3(0, 180, 0);
+        if (!FacePlusZ) model.RotationDegrees = new Vector3(0, 180, 0);
         AddChild(model);
+        Skeleton = FindSkeleton(model);
         _anim = FindAnimationPlayer(model);
         if (_anim == null) { GD.PushError("Kito.glb has no AnimationPlayer"); return; }
 
@@ -43,6 +48,14 @@ public partial class KitoModel : Node3D
     {
         if (_anim == null || !_anim.HasAnimation(clip)) { GD.PushWarning($"Kito has no clip '{clip}'"); return; }
         _anim.Play(clip, blend);
+    }
+
+    private static Skeleton3D? FindSkeleton(Node n)
+    {
+        if (n is Skeleton3D s) return s;
+        foreach (var c in n.GetChildren())
+            if (FindSkeleton(c) is { } found) return found;
+        return null;
     }
 
     private static AnimationPlayer? FindAnimationPlayer(Node n)

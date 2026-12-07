@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
@@ -14,34 +15,47 @@ namespace Riverborn.BadWorldLink;
 /// kit in <c>Game/BadWorld/Kit</c> and <c>Bridge</c> (installed copies: never edit, rerun BadWORLD's install.ps1);
 /// this file holds only what is Riverborn's.
 /// <list type="bullet">
-/// <item>Overrides: <c>data/world/testbank.overrides.json</c> (Tom's CHANGES.md next to it), applied at load.</item>
-/// <item>Trees: id = their index. Delete, move, turn, scale (evenly) or swap for another model.</item>
-/// <item>Kito's start: a marker (not placeable: there is one Kito). Move it and choose the clip he starts with.</item>
+/// <item>World <c>kavela</c>: the river valley. Overrides: <c>data/world/kavela.overrides.json</c> (+ Tom's CHANGES.md).</item>
+/// <item>Rocks and snags: id = their obstacle slot. Delete, move, turn, swap; rocks also scale (their radius). They stay
+///   obstacles for the canoe and the current: a moved rock takes its eddy along (the field is baked after this).</item>
+/// <item>Bosambe's huts: id = their index. Delete, move, turn, scale, swap.</item>
+/// <item>Markers: the trip's start (the canoe) and the forest landing.</item>
 /// </list>
 /// Command line (after <c>--</c>): <c>--badworld-export=&lt;dir&gt;</c>, <c>--badworldtest</c>, <c>--nooverrides</c>.
 /// </summary>
 public static class RbBadWorld
 {
     public const string Game = "riverborn";
-    public const string World = "testbank";
-    public const string OverridesPath = "res://data/world/testbank.overrides.json";
+    public const string World = "kavela";
+    public const string OverridesPath = "res://data/world/kavela.overrides.json";
 
-    public const string TreeAsset = Game + ":tree/placeholder";
-    public const string StartMarker = Game + ":start";
-    public static string TreeId(int i) => $"{Game}:tree/{i}";
-    public const string KitoStartId = Game + ":start/kito";
+    public const string RockAsset = Game + ":rock/placeholder", SnagAsset = Game + ":snag/placeholder", HutAsset = Game + ":hut/placeholder";
+    public const string StartMarker = Game + ":start", LandingMarker = Game + ":landing";
+    public const string StartId = Game + ":start/canoe", LandingId = Game + ":landing/forest";
+    public static string ObstacleId(RiverCourse.Obstacle o) => $"{Game}:obstacle/{o.Index}";
+    public static string HutId(int i) => $"{Game}:village/hut/{i}";
+    static string AssetOf(RiverCourse.Obstacle o) => o.Kind == RiverCourse.ObstacleKind.Rock ? RockAsset : SnagAsset;
 
-    public static readonly string[] StartClips = { "Idle", "Wave", "SweepOar", "PoleRaft", "AxeChop", "Saw", "SitGround" };
+    /// <summary>Obstacles Tom moved or turned: drawn with his transform as is.</summary>
+    private static readonly Dictionary<int, Transform3D> _drawnAs = new();
+    /// <summary>Obstacles Tom swapped for another model: still solid, but drawn by <see cref="BadWorldPlaced"/>.</summary>
+    private static readonly HashSet<int> _foreign = new();
 
-    /// <summary>Marker types: define before resolving or exporting.</summary>
-    public static void DefineMarkers() => BadWorldMarkers.Define(new MarkerType
+    public static void DefineMarkers()
     {
-        Id = StartMarker, Name = "Kito's start", Color = "#e8731c", Shape = MarkerType.Point, Placeable = false,
-        Description = "Where Kito stands when the scene starts.",
-        Fields = { new MarkerField { Name = "clip", Label = "Starts with", Type = "enum", Default = "Idle", Options = StartClips.ToList() } },
-    });
+        BadWorldMarkers.Define(new MarkerType
+        {
+            Id = StartMarker, Name = "Trip start", Color = "#e8731c", Shape = MarkerType.Point, Placeable = false,
+            Description = "Where Kito's canoe starts, and its heading.",
+        });
+        BadWorldMarkers.Define(new MarkerType
+        {
+            Id = LandingMarker, Name = "Forest landing", Color = "#c0281e", Shape = MarkerType.Point, Placeable = false,
+            Description = "Where Kito goes ashore to fell trees (the red cloth).",
+        });
+    }
 
-    /// <summary>Load Tom's changes (unless <c>--nooverrides</c>). Call before any generator runs.</summary>
+    /// <summary>Load Tom's changes (unless <c>--nooverrides</c>). Call before the world is built.</summary>
     public static void Load()
     {
         DefineMarkers();
@@ -49,73 +63,129 @@ public static class RbBadWorld
         BadWorldOverrides.Load(OverridesPath);
     }
 
-    /// <summary>The transform the game draws a tree with: the export and the game both use this.</summary>
-    public static Transform3D TreeTransform(TestBank.TreeSpot t) =>
-        BadWorldGodot.Placed(new Vector3(t.X, TestBank.Height(t.X, t.Z), t.Z), t.Yaw, t.Height / TestBank.TreeModelHeight);
+    // ------------------------------------------------------------------ applying
 
-    /// <summary>
-    /// A tree as the game should build it after Tom's changes: null if he deleted it or swapped it for another model
-    /// (that one is spawned by <see cref="BadWorldPlaced"/>). Tom's transform wins as is, height included.
-    /// </summary>
-    public static Transform3D? ResolveTree(TestBank.TreeSpot t)
+    /// <summary>Tom's changes to rocks and snags, applied to the course itself (before the field is baked).</summary>
+    public static void ApplyObstacles(RiverCourse r)
     {
-        var xf = TreeTransform(t);
-        var r = BadWorldOverrides.Resolve(TreeId(t.Index), xf, TreeAsset);
-        if (r.Outcome == Outcome.Delete) return null;
-        if (r.Outcome == Outcome.Change)
+        _drawnAs.Clear(); _foreign.Clear();
+        if (!BadWorldOverrides.Active) return;
+        for (int i = r.Obstacles.Count - 1; i >= 0; i--)
         {
-            if (r.Asset != TreeAsset) { BadWorldOverrides.AddForeign(TreeId(t.Index), r.Asset, r.Xform); return null; }
-            return BadWorldGodot.ToGodot(r.Xform);
+            var o = r.Obstacles[i];
+            var res = BadWorldOverrides.Resolve(ObstacleId(o), RiverProps.ObstacleTransform(r, o), AssetOf(o));
+            if (res.Outcome == Outcome.Delete) { r.Obstacles.RemoveAt(i); continue; }
+            if (res.Outcome != Outcome.Change) continue;
+            var t = BadWorldGodot.ToGodot(res.Xform);
+            var c = r.At(r.Project(t.Origin.X, t.Origin.Z).S);
+            float radius = o.Kind == RiverCourse.ObstacleKind.Rock ? BadWorldGodot.ScaleOf(t) : o.R;
+            r.Obstacles[i] = o with { X = t.Origin.X, Z = t.Origin.Z, R = radius, DX = MathF.Sin(c.Theta), DZ = MathF.Cos(c.Theta) };
+            if (res.Asset != AssetOf(o)) { _foreign.Add(o.Index); BadWorldOverrides.AddForeign(ObstacleId(o), res.Asset, res.Xform); }
+            else _drawnAs[o.Index] = t;
         }
-        return xf;
     }
 
-    public static Transform3D KitoStartTransform()
+    /// <summary>How to draw an obstacle (after <see cref="ApplyObstacles"/>), or null if another model stands in for it.</summary>
+    public static Transform3D? ObstacleDrawn(RiverCourse r, RiverCourse.Obstacle o) =>
+        _foreign.Contains(o.Index) ? null : _drawnAs.TryGetValue(o.Index, out var t) ? t : RiverProps.ObstacleTransform(r, o);
+
+    public static Transform3D? ResolveHut(RiverCourse r, int i)
     {
-        var (x, z, yaw) = TestBank.KitoStart;
-        return BadWorldGodot.Placed(new Vector3(x, TestBank.Height(x, z), z), yaw);
+        var xf = RiverProps.HutTransform(r, i);
+        var res = BadWorldOverrides.Resolve(HutId(i), xf, HutAsset);
+        if (res.Outcome == Outcome.Delete) return null;
+        if (res.Outcome != Outcome.Change) return xf;
+        if (res.Asset != HutAsset) { BadWorldOverrides.AddForeign(HutId(i), res.Asset, res.Xform); return null; }
+        return BadWorldGodot.ToGodot(res.Xform);
     }
 
-    /// <summary>Kito's start after Tom's changes: where, and which clip he starts with.</summary>
-    public static (Transform3D At, string Clip) ResolveKitoStart()
+    public static Transform3D StartTransform(RiverCourse r)
     {
-        var m = BadWorldMarkers.Resolve(KitoStartId, KitoStartTransform(), StartMarker);
-        return m.Outcome == Outcome.Delete ? (KitoStartTransform(), "Idle") : (m.Transform, m.Text("clip", "Idle"));
+        float s = r.Village.S - 12;
+        var (x, z) = r.PointAt(s, 0);
+        return BadWorldGodot.Placed(new Vector3(x, r.NormalSurfaceAt(s), z), r.At(s).Theta + MathF.PI); // facing upriver
     }
 
-    /// <summary>Models for hand-placed objects: our own tree; Tom's imports are found by the kit.</summary>
-    public static Node3D? Make(string asset) => asset == TreeAsset ? TestBankView.MakeTree() : null;
+    public static Transform3D ResolveStart(RiverCourse r)
+    {
+        var m = BadWorldMarkers.Resolve(StartId, StartTransform(r), StartMarker);
+        return m.Outcome == Outcome.Delete ? StartTransform(r) : m.Transform;
+    }
+
+    public static Transform3D ResolveLanding(RiverCourse r)
+    {
+        var m = BadWorldMarkers.Resolve(LandingId, RiverProps.LandingTransform(r), LandingMarker);
+        return m.Outcome == Outcome.Delete ? RiverProps.LandingTransform(r) : m.Transform;
+    }
+
+    /// <summary>Models for hand-placed objects: our own props; Tom's imports are found by the kit.</summary>
+    public static Node3D? Make(string asset) => asset switch
+    {
+        RockAsset => RiverProps.MakeRock(),
+        SnagAsset => RiverProps.MakeSnag(),
+        HutAsset => RiverProps.MakeHut(),
+        _ => null,
+    };
+
+    // ------------------------------------------------------------------ export
 
     /// <summary>Write the foundation and quit: <c>--badworld-export=&lt;dir&gt;</c>.</summary>
     public static void Export(BadWorldExporter export)
     {
         DefineMarkers();
-        float half = TestBank.Size / 2;
-        export.Begin(Game, World, "1900", new Rect2(-half, -half, TestBank.Size, TestBank.Size),
-            note: "Riverborn G0 test bank: river along X at z = -12, the bank to +Z. Y up, metres.", north: "-Z");
+        var r = new RiverCourse();
+        float minX = r.Samples.Min(s => s.X) - 120, maxX = r.Samples.Max(s => s.X) + 120;
+        float minZ = r.Samples.Min(s => s.Z) - 120, maxZ = r.Samples.Max(s => s.Z) + 120;
+        export.Begin(Game, World, r.Seed.ToString(), new Rect2(minX, minZ, maxX - minX, maxZ - minZ),
+            note: "Riverborn: the Kavela runs south (+Z) from the mountains; the village is downstream, the forest landing upstream. Y up, metres.",
+            north: "-Z");
 
-        // Terrain: the game's own height function, 1 m samples (2 × 2 tiles of 31 cells).
-        export.Terrain(new Vector2(-half, -half), 2, 2, 31, 1f, TestBank.Height, TestBank.Water);
-        export.Spline($"{Game}:river/test", "river",
-            new[] { new Vector3(-half, TestBank.WaterLevel, TestBank.RiverZ), new Vector3(half, TestBank.WaterLevel, TestBank.RiverZ) },
-            new[] { 2 * TestBank.RiverHalfWidth, 2 * TestBank.RiverHalfWidth });
+        // Terrain: the game's own ground function on a 2 m lattice; water where the river is (normal level).
+        var reg = export.Region;
+        const int samples = 129; const float spacing = 2f;
+        float tile = (samples - 1) * spacing;
+        int tx = (int)MathF.Ceiling(reg.Size.X / tile), tz = (int)MathF.Ceiling(reg.Size.Y / tile);
+        export.Terrain(reg.Position, tx, tz, samples, spacing, r.GroundAt, (x, z) =>
+        {
+            var p = r.Project(x, z);
+            float eta = r.SurfaceAt(p.S);
+            return eta - r.GroundAt(x, z, p) > 0 ? eta : float.NaN;
+        });
+        var pts = new List<Vector3>(); var widths = new List<float>();
+        for (float s = 0; s <= r.Length; s += 10)
+        {
+            var c = r.At(s);
+            pts.Add(new Vector3(c.X, r.NormalSurfaceAt(s), c.Z)); widths.Add(c.Width);
+        }
+        export.Spline($"{Game}:river/kavela", "river", pts, widths);
 
-        export.NodeAsset(TreeAsset, "Placeholder tree", "flora/trees", BadWorldExporter.ForGltf(TestBankView.MakeTree()));
+        export.NodeAsset(RockAsset, "Rock (placeholder)", "river", BadWorldExporter.ForGltf(RiverProps.MakeRock()));
+        export.NodeAsset(SnagAsset, "Snag (placeholder)", "river", BadWorldExporter.ForGltf(RiverProps.MakeSnag()));
+        export.NodeAsset(HutAsset, "Hut (placeholder)", "village", BadWorldExporter.ForGltf(RiverProps.MakeHut()));
 
-        export.Writer.NameLayer("trees", "Trees");
-        // Trees are scaled evenly by height; their models can't be stretched along one axis.
-        for (int i = 0; i < TestBank.TreeCount; i++)
-            export.AddLocked("trees", TreeId(i), TreeAsset, TreeTransform(TestBank.Tree(i)), $"Tree {i + 1}", new[] { Placement.LockScaleAxes });
+        export.Writer.NameLayer("river", "Rocks and snags");
+        foreach (var o in r.Obstacles)
+        {
+            bool rock = o.Kind == RiverCourse.ObstacleKind.Rock;
+            // Rocks scale evenly (their radius); snags keep their size (the canoe's collision radius).
+            string[] locks = rock ? new[] { Placement.LockScaleAxes } : new[] { Placement.LockScale };
+            export.AddLocked("river", ObstacleId(o), AssetOf(o), RiverProps.ObstacleTransform(r, o), $"{(rock ? "Rock" : "Snag")} {o.Index}", locks, rock ? "rock" : "snag");
+        }
+        export.Writer.NameLayer("village", "Bosambe");
+        for (int i = 0; i < RiverProps.HutCount; i++)
+            export.Add("village", HutId(i), HutAsset, RiverProps.HutTransform(r, i), $"Hut {i + 1}", $"{Game}:place/bosambe");
 
         export.Writer.NameLayer("markers", "Markers");
-        export.AddMarker("markers", KitoStartId, StartMarker, KitoStartTransform(), null, null, "Kito's start", Placement.LockDelete);
+        export.AddMarker("markers", StartId, StartMarker, StartTransform(r), null, null, "Trip start", Placement.LockDelete);
+        export.AddMarker("markers", LandingId, LandingMarker, RiverProps.LandingTransform(r), null, null, "Forest landing", Placement.LockDelete);
         export.Save();
     }
 
-    /// <summary><c>--badworldtest</c>: let the scene build, print what was applied, quit with 1 on conflicts.</summary>
-    public static async Task RunTest(Node main)
+    /// <summary><c>--badworldtest</c>: let the world build, print what was applied, quit with 1 on conflicts.</summary>
+    public static async Task RunTest(Node main, Func<bool> ready)
     {
-        for (int f = 0; f < 30; f++) await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
+        while (!ready()) await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
+        for (int f = 0; f < 10; f++) await main.ToSignal(main.GetTree(), SceneTree.SignalName.ProcessFrame);
         int conflicts = BadWorldReport.Print(main.GetChildren().OfType<BadWorldPlaced>().FirstOrDefault());
         GD.Print(conflicts == 0 ? "[badworldtest] OK" : $"[badworldtest] {conflicts} conflict(s)");
         main.GetTree().Quit(conflicts == 0 ? 0 : 1);

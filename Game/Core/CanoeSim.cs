@@ -22,13 +22,13 @@ public sealed class RiverEnv : IWaterEnv
     public IReadOnlyList<RiverCourse.Obstacle> Obstacles => Course.Obstacles;
 }
 
-public enum Side { Left, Right }
+public enum PaddleSide { Left, Right }
 public enum StrokeKind { Forward, Back, Pole }
 public enum CanoeEvent { Catch, Rushed, TooDeep, Tired, Ground, Bump, Grab, Release, NoGrip }
 
 public sealed class Stroke
 {
-    public Side Side;
+    public PaddleSide Side;
     public StrokeKind Kind;
     public float T, Dur, Power;
     /// <summary>Became a sweep (turning) stroke because the key was held.</summary>
@@ -60,7 +60,7 @@ public sealed class CanoeSim
     /// <summary>Consecutive well-timed alternating strokes (0..4).</summary>
     public int Streak;
     public Stroke? Stroke;
-    public Side LastSide = Side.Right;
+    public PaddleSide LastSide = PaddleSide.Right;
     public float Idle = 10;
     public bool Holding, Grounded;
     public readonly List<CanoeEvent> Events = new();
@@ -73,8 +73,8 @@ public sealed class CanoeSim
     public float Rhythm => 1 + 0.06f * Streak;
     public float Fatigue => 0.45f + 0.55f * Smooth01(Stamina / 0.25f);
 
-    public void Paddle(Side side) => StartStroke(side, StrokeKind.Forward);
-    public void BackPaddle() => StartStroke(LastSide == Side.Left ? Side.Right : Side.Left, StrokeKind.Back);
+    public void Paddle(PaddleSide side) => StartStroke(side, StrokeKind.Forward);
+    public void BackPaddle() => StartStroke(LastSide == PaddleSide.Left ? PaddleSide.Right : PaddleSide.Left, StrokeKind.Back);
 
     public void Pole(IWaterEnv env)
     {
@@ -82,7 +82,7 @@ public sealed class CanoeSim
         StartStroke(LastSide, StrokeKind.Pole);
     }
 
-    public void Release(Side side) { if (Stroke != null && Stroke.Side == side) Stroke.Held = false; }
+    public void Release(PaddleSide side) { if (Stroke != null && Stroke.Side == side) Stroke.Held = false; }
 
     public void ToggleHold(IWaterEnv env)
     {
@@ -105,7 +105,7 @@ public sealed class CanoeSim
         return false;
     }
 
-    private void StartStroke(Side side, StrokeKind kind)
+    private void StartStroke(PaddleSide side, StrokeKind kind)
     {
         Holding = false;
         float power = 1;
@@ -184,7 +184,7 @@ public sealed class CanoeSim
             {
                 float profile = MathF.Sin(MathF.PI * s.T / pull);
                 float P = StrokeForce * s.Power * Fatigue * profile;
-                float turn = s.Side == Side.Left ? 1 : -1; // a stroke on the left pushes the bow right
+                float turn = s.Side == PaddleSide.Left ? 1 : -1; // a stroke on the left pushes the bow right
                 if (s.Kind == StrokeKind.Forward)
                 {
                     float fwd = s.Sweep ? 0.3f : Rhythm;

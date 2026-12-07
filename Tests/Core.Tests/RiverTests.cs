@@ -33,7 +33,7 @@ static class RiverTests
         return (t, c) =>
         {
             if (t < next) return;
-            var s = left ? Side.Left : Side.Right;
+            var s = left ? PaddleSide.Left : PaddleSide.Right;
             c.Paddle(s); c.Release(s);
             left = !left; next += period;
         };
@@ -44,7 +44,7 @@ static class RiverTests
     /// <summary>Paddle toward a heading: in Godot a positive error (turn left) needs a stroke on the RIGHT.</summary>
     static void SteerStroke(CanoeSim k, float err, float dead)
     {
-        var side = err > dead ? Side.Right : err < -dead ? Side.Left : k.LastSide == Side.Left ? Side.Right : Side.Left;
+        var side = err > dead ? PaddleSide.Right : err < -dead ? PaddleSide.Left : k.LastSide == PaddleSide.Left ? PaddleSide.Right : PaddleSide.Left;
         k.Paddle(side); k.Release(side);
     }
 
@@ -196,9 +196,9 @@ static class RiverTests
         }
         {
             var c = new CanoeSim();
-            Run(c, new Still(), 6, (t, k) => { if (k.Stroke == null) { k.Paddle(Side.Left); k.Release(Side.Left); } });
+            Run(c, new Still(), 6, (t, k) => { if (k.Stroke == null) { k.Paddle(PaddleSide.Left); k.Release(PaddleSide.Left); } });
             var sweep = new CanoeSim();
-            Run(sweep, new Still(), 6, (t, k) => { if (k.Stroke == null) k.Paddle(Side.Left); });
+            Run(sweep, new Still(), 6, (t, k) => { if (k.Stroke == null) k.Paddle(PaddleSide.Left); });
             // turning right decreases ψ in Godot
             check($"Canoe: paddling only on the left turns right (ψ {c.Psi:0.00}); sweeps turn harder ({sweep.Psi:0.00})", c.Psi < -0.3f && sweep.Psi < c.Psi);
             float rx = -MathF.Cos(0), rz = MathF.Sin(0); // the paddler's right at the start
