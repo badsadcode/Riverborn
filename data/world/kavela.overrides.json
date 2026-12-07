@@ -1,0 +1,97 @@
+{
+  "format": "badworld.overrides/1",
+  "game": "riverborn",
+  "world": "kavela",
+  "basedOn": {
+    "tool": "Riverborn",
+    "version": "",
+    "commit": "4ffa6d3",
+    "exported": "2026-12-07T22:35:38.6328713+00:00"
+  },
+  "changes": [],
+  "placed": [
+    {
+      "id": "badworld:placed/2abf6771e50c",
+      "asset": "badworld:import/canoe_test",
+      "p": [
+        51.0173,
+        0.276,
+        1090.4448
+      ],
+      "r": [
+        -0.094227,
+        -0.802198,
+        -0.121138,
+        0.576996
+      ],
+      "s": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "badworld:placed/72779e396c5e",
+      "asset": "badworld:import/canoe_test",
+      "p": [
+        51.6352,
+        0.0758,
+        1091.6394
+      ],
+      "r": [
+        -0.132999,
+        -0.520293,
+        -0.07742,
+        0.840007
+      ],
+      "s": [
+        1,
+        1,
+        1
+      ]
+    },
+    {
+      "id": "badworld:placed/a598a1aab5dd",
+      "asset": "badworld:import/canoe_test",
+      "p": [
+        51.6903,
+        0.0722,
+        1089.9037
+      ],
+      "r": [
+        -0.110262,
+        -0.720098,
+        -0.105788,
+        0.676839
+      ],
+      "s": [
+        1,
+        1,
+        1
+      ]
+    }
+  ],
+  "notes": [],
+  "assets": [
+    {
+      "id": "badworld:import/canoe_test",
+      "name": "Canoe test",
+      "category": "imported",
+      "file": "assets/badworld/canoe_test.glb",
+      "bounds": {
+        "min": [
+          -0.2007,
+          0.0069,
+          -1.2574
+        ],
+        "max": [
+          0.2007,
+          0.2546,
+          1.3135
+        ]
+      },
+      "placeable": true
+    }
+  ],
+  "isEmpty": false
+}
