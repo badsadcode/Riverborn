@@ -186,7 +186,7 @@ static class RiverTests
             var c = new CanoeSim();
             Run(c, new Still(), 30, Rhythm(0.75f));
             check($"Canoe: brisk cruising speed with a steady rhythm ({c.ForwardSpeed:0.00} m/s), stays on course",
-                c.ForwardSpeed is > 1.9f and < 3.2f && MathF.Abs(c.Psi) < 0.35f);
+                c.ForwardSpeed is > 2.8f and < 4.0f && MathF.Abs(c.Psi) < 0.35f);
         }
         {
             // Tom: mid-river must be hard but workable. A steady rhythm holds its stamina; mashing does not.
@@ -212,7 +212,15 @@ static class RiverTests
                 });
                 worst = MathF.Min(worst, s0 - r.Project(c.X, c.Z).S);
             }
-            check($"Canoe: straight up the middle is slow but workable everywhere (worst {worst:0} m in 60 s)", worst > 20);
+            check($"Canoe: straight up the middle makes real headway everywhere (worst {worst:0} m in 60 s)", worst > 100);
+        }
+        {
+            // Steady paddling (hold W): sustainable, a little slower than strokes timed by hand.
+            var steady = new CanoeSim(); var hand = new CanoeSim();
+            Run(steady, new Still(), 60, (t, k) => k.SteadyStroke(0));
+            Run(hand, new Still(), 60, Rhythm(0.75f));
+            check($"Canoe: steady paddling (W) keeps going ({steady.ForwardSpeed:0.00} m/s, stamina {steady.Stamina:0.00}), hand timing is a little faster ({hand.ForwardSpeed:0.00})",
+                steady.Stamina > 0.8f && steady.ForwardSpeed > 2.4f && hand.ForwardSpeed > steady.ForwardSpeed && MathF.Abs(steady.Psi) < 0.35f);
         }
         {
             var good = new CanoeSim(); var mash = new CanoeSim();
@@ -235,7 +243,7 @@ static class RiverTests
             var (sx, sz) = r.PointAt(400, 0);
             var c = new CanoeSim(sx, sz, r.At(400).Theta);
             Run(c, new RiverEnv(r), 30);
-            check("Canoe: drifts downstream when nobody paddles", r.Project(c.X, c.Z).S > 420);
+            check($"Canoe: drifts downstream when nobody paddles ({r.Project(c.X, c.Z).S - 400:0} m in 30 s from rest)", r.Project(c.X, c.Z).S > 412);
         }
         {
             var r = new RiverCourse(7); var env = new RiverEnv(r);
@@ -269,7 +277,7 @@ static class RiverTests
                 return s0 - r.Project(c.X, c.Z).S;
             }
             float inside = Made(0.55f), outside = Made(-0.55f);
-            check($"Canoe (seed {seed}): the inside of the bends is the fast way upstream ({inside:0} m vs {outside:0} m)", inside > outside * 1.6f);
+            check($"Canoe (seed {seed}): the inside of the bends is the fast way upstream ({inside:0} m vs {outside:0} m)", inside > outside * 1.25f);
         }
         {
             var r = new RiverCourse(7); var env = new NoObstacles(r);

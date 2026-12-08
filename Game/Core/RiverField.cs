@@ -60,7 +60,10 @@ public sealed class RiverField
                     foam = MathF.Max(foam, MathF.Max(collar, 0.6f * line));
                 }
                 float speed = MathF.Sqrt(fx * fx + fz * fz);
-                Foam[k] = Depth[k] > 0 ? Math.Clamp(foam * Noise.SmoothStep(0.2f, 1.0f, speed), 0, 1) : 0;
+                // Tom: the river itself should foam where the current is strong, so the fast line can be read from afar:
+                // streaks of foam along the main current, besides the collars and eddy lines at rocks and snags.
+                float current = 0.45f * Noise.SmoothStep(0.8f, 1.25f, speed);
+                Foam[k] = Depth[k] > 0 ? Math.Clamp(MathF.Max(foam * Noise.SmoothStep(0.2f, 1.0f, speed), current), 0, 1) : 0;
                 Eddy[k] = eddy;
             }
         });

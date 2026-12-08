@@ -214,10 +214,12 @@ public sealed class RiverCourse
         float dmax = 3.0f + 1.8f * MathF.Abs(b);
         bool toLeft = eta >= thal;
         float t = toLeft ? (eta - thal) / (1 - thal) : (thal - eta) / (1 + thal);
-        bool inner = (b > 0 && toLeft) || (b < 0 && !toLeft);
-        float p = inner ? 1.25f : 3.5f;
+        // How much this side is the inner bank (1) or the outer bank (0): blended, so the bed and banks don't jump
+        // where one bend gives way to the next (it made a 2.4 m step through the forest landing).
+        float innerK = Noise.SmoothStep(-0.25f, 0.25f, toLeft ? b : -b);
+        float p = 3.5f + (1.25f - 3.5f) * innerK;
         float d = dmax * (1 - MathF.Pow(Math.Clamp(t, 0f, 1.6f), p));
-        if (inner) d -= 1.6f * MathF.Abs(b) * Noise.SmoothStep(0.45f, 1.0f, t);
+        d -= innerK * 1.6f * MathF.Abs(b) * Noise.SmoothStep(0.45f, 1.0f, t);
         if (t > 1) d -= (t - 1) * 8;
         return d;
     }
@@ -256,8 +258,8 @@ public sealed class RiverCourse
             // The bank: from the channel's edge (a sandbar, or just under the water) up to the forest floor;
             // steeper on the outside of bends (cut bank), lower and sandy on the inside.
             float b = BendAt(p.Sample);
-            bool inner = (b > 0 && p.N > 0) || (b < 0 && p.N < 0);
-            float rise = inner ? 1.4f : 2.8f, reach = inner ? 9f : 4f;
+            float innerK = Noise.SmoothStep(-0.25f, 0.25f, p.N >= 0 ? b : -b); // 1 inner bank, 0 outer (blended)
+            float rise = 2.8f + (1.4f - 2.8f) * innerK, reach = 4f + (9f - 4f) * innerK;
             float edge = eta0 - NormalDepthAtEta(p.Sample, MathF.Sign(p.N == 0 ? 1 : p.N)) - bed;
             ground = edge + (eta0 + rise - edge) * Noise.SmoothStep(0, reach, off);
             ground += Noise.SmoothStep(reach, reach + 60, off) * Hills(x, z);
@@ -295,9 +297,9 @@ public sealed class RiverCourse
         if (d <= 0) return (0, 0);
         float b = BendAt(c);
         float dmax = 3.0f + 1.8f * MathF.Abs(b) + Stage;
-        // 1.15 (browser: 1.2): mid-channel strong (~1.3 m/s), workable for a steady paddler now that a good rhythm
-        // doesn't drain stamina; the inside of bends stays the clever line. Drifting leaves show where it runs fast.
-        float u = c.Speed * StageSpeedFactor * 1.15f * MathF.Sqrt(MathF.Min(1, d / MathF.Max(dmax, 0.5f)));
+        // 1.0 (browser 1.2): mid-channel ~1.15 m/s. With the stronger stroke (CanoeSim) a steady paddler gains ~2 m/s
+        // up the middle; the inside of bends is still faster. Drifting leaves and foam show where it runs fast.
+        float u = c.Speed * StageSpeedFactor * 1.0f * MathF.Sqrt(MathF.Min(1, d / MathF.Max(dmax, 0.5f)));
         u *= Noise.SmoothStep(1.0f, 0.82f, MathF.Abs(p.Eta)); // bank friction
         float fx = MathF.Sin(c.Theta) * u, fz = MathF.Cos(c.Theta) * u;
         // Secondary flow toward the outer bank in bends (the current "carries" you outward): outward is −sign(b)·L.

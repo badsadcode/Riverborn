@@ -74,7 +74,11 @@ public partial class ForestPlay : Node3D
             var view = new StandTreeView { Name = $"Stand_{t.Id}" };
             AddChild(view);
             view.Build(t, World.Course.GroundAt(t.X, t.Z));
-            _slots.Add(new Slot { Tree = t, View = view, Felling = new Felling(t) });
+            // The trunk as drawn: Tom's models are scaled up ~2x to great-tree size, so use the radius measured from
+            // the model (reach, cuts, collision and the felled log all match what you see).
+            var drawn = t with { R = view.TrunkRadius };
+            GD.Print($"[stand] {t.Species} {t.Height:0} m: trunk drawn {view.TrunkRadius:0.00} m (layout said {t.R:0.00})");
+            _slots.Add(new Slot { Tree = drawn, View = view, Felling = new Felling(drawn) });
         }
         RefreshPosts();
         _skidNodes = new Node3D { Name = "Skids" };
@@ -199,7 +203,7 @@ public partial class ForestPlay : Node3D
         if (_speed < 0.01f) return;
         float mx = MathF.Sin(Yaw) * _speed * dt, mz = MathF.Cos(Yaw) * _speed * dt;
         foreach (var (dx, dz) in new[] { (mx, mz), (mx, 0f), (0f, mz) })
-            if (Free(X + dx, Z + dz)) { X += dx; Z += dz; return; }
+            if (Free(X, Z, X + dx, Z + dz)) { X += dx; Z += dz; return; }
         if (!L.InClearing(X + mx * 20, Z + mz * 20, -3)) Tell("thick", "The jungle is too thick to push through here. The work is in the clearing.", 4, repeat: true);
     }
 
@@ -209,12 +213,22 @@ public partial class ForestPlay : Node3D
         return a + d * MathF.Min(1, k);
     }
 
-    private bool Free(float x, float z)
+    /// <summary>
+    /// Can Kito step from (fx, fz) to (x, z)? Not into deep water, out of the clearing, or into a trunk or a log; but a
+    /// step that takes him OUT of one is always allowed (a log can roll onto him: he must never be trapped).
+    /// </summary>
+    private bool Free(float fx, float fz, float x, float z)
     {
-        if (World.Env.DepthAt(x, z) > 0.55f) return false;
-        if (!L.InClearing(x, z, -3)) return false;
-        foreach (var s in _slots) if (s.State != 2 && Dist(x, z, s.Tree.X, s.Tree.Z) < s.Tree.R + 0.35f) return false;
-        foreach (var l in Logs) if (l.State == LogState.Land && l.Distance(x, z) < 0.25f) return false;
+        if (World.Env.DepthAt(x, z) > 0.55f && World.Env.DepthAt(x, z) > World.Env.DepthAt(fx, fz)) return false;
+        if (!L.InClearing(x, z, -3) && L.InClearing(fx, fz, -3)) return false;
+        foreach (var s in _slots)
+        {
+            if (s.State == 2) continue;
+            float d = Dist(x, z, s.Tree.X, s.Tree.Z);
+            if (d < s.Tree.R + 0.35f && d < Dist(fx, fz, s.Tree.X, s.Tree.Z)) return false;
+        }
+        foreach (var l in Logs)
+            if (l.State == LogState.Land && l.Distance(x, z) < 0.25f && l.Distance(x, z) < l.Distance(fx, fz)) return false;
         return true;
     }
 
@@ -233,7 +247,7 @@ public partial class ForestPlay : Node3D
         var t = s.Tree;
         float dx = MathF.Sin(a), dz = MathF.Cos(a);
         var log = new LogBody(t.Species, t.X + dx * (t.Bole / 2 + 0.3f), t.Z + dz * (t.Bole / 2 + 0.3f), a, t.Bole, t.R * 0.95f) { Crown = true };
-        log.Y = Core.Logs.RestHeight(log, _env);
+        (log.Y, log.Pitch) = Core.Logs.Rest(log, _env);
         s.Log = log;
         Logs.Add(log);
         RefreshPosts();

@@ -57,8 +57,8 @@ public sealed class LogBody
     public bool Crown;
     /// <summary>Lashed into a raft under construction: held still.</summary>
     public bool Pinned;
-    /// <summary>Height of the axis (set by the step from the ground or the water).</summary>
-    public float Y;
+    /// <summary>Height of the axis at its middle, and its tilt (rad, + = the +axis end higher), set by the step.</summary>
+    public float Y, Pitch;
 
     public LogBody(SpeciesId species, float x, float z, float yaw, float len, float r)
     { Species = species; X = x; Z = z; Yaw = yaw; Len = len; R = r; }
@@ -141,14 +141,29 @@ public static class Logs
 {
     public const float G = 9.81f, SkidMud = 0.025f;
     /// <summary>Lever impulse at full strain (N·s).</summary>
-    public const float LeverImpulse = 1500;
+    public const float LeverImpulse = 2200; // browser 1500: a heave should visibly roll even a big mahogany log
 
-    /// <summary>Axis height lying on the ground (averaged under its length).</summary>
-    public static float RestHeight(LogBody log, ILogEnv env)
+    /// <summary>
+    /// How a log lies on the ground: tilted along it from end to end, and lifted onto any rise in between, so it rests
+    /// on the ground instead of floating over a dip or sinking into a bump. Returns the axis height at the middle and
+    /// the pitch (+ = the +axis end higher).
+    /// </summary>
+    public static (float Y, float Pitch) Rest(LogBody log, ILogEnv env)
     {
         var (a, b) = log.Ends();
-        return (env.GroundAt(a.X, a.Z) + env.GroundAt(b.X, b.Z) + 2 * env.GroundAt(log.X, log.Z)) / 4 + log.R;
+        float ga = env.GroundAt(a.X, a.Z), gb = env.GroundAt(b.X, b.Z);
+        float lift = 0;
+        for (int i = 1; i < 6; i++)
+        {
+            float t = i / 6f;
+            float g = env.GroundAt(a.X + (b.X - a.X) * t, a.Z + (b.Z - a.Z) * t);
+            lift = MathF.Max(lift, g - (ga + (gb - ga) * t));
+        }
+        return ((ga + gb) / 2 + lift + log.R, MathF.Atan2(gb - ga, log.Len));
     }
+
+    /// <summary>Axis height at the middle when lying on the ground.</summary>
+    public static float RestHeight(LogBody log, ILogEnv env) => Rest(log, env).Y;
 
     /// <summary>Advance all logs one step; returns what happened (sounds, hints).</summary>
     public static List<LogEvent> Step(List<LogBody> logs, float dt, ILogEnv env, IReadOnlyList<Skid> skids)
@@ -176,9 +191,11 @@ public static class Logs
                 events.Add(new LogEvent(log.Floats ? LogEventKind.Splash : LogEventKind.Sink, log, MathF.Min(1, 0.4f + log.Speed)));
                 if (!log.Floats) log.VX = log.VZ = log.Omega = 0;
             }
+            if (log.State == LogState.Land) (log.Y, log.Pitch) = Rest(log, env);
+            else if (log.State != LogState.Raft) log.Pitch *= 0.9f; // afloat or sunk: it lies level
             log.Y = log.State switch
             {
-                LogState.Land => RestHeight(log, env),
+                LogState.Land => log.Y,
                 LogState.Float => SurfaceUnder(log, env) + log.R * (1 - 2 * log.Info.Density / 1000f) * 0.9f,
                 LogState.Sunk => env.GroundAt(log.X, log.Z) + log.R,
                 _ => log.Y,

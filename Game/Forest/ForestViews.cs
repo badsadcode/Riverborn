@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Riverborn.Core;
 
@@ -13,6 +14,25 @@ namespace Riverborn.Forest;
 public partial class StandTreeView : Node3D
 {
     public StandTree Tree = null!;
+    /// <summary>Radius of the trunk as drawn (m), measured from the model at a little above the root flare.</summary>
+    public float TrunkRadius { get; private set; } = 0.45f;
+
+    /// <summary>
+    /// The trunk's radius in model units: the median distance from the axis of the bark vertices between 15 % and 22 %
+    /// of the tree's height (above the roots, below the crown).
+    /// </summary>
+    private static float MeasureTrunk(Node3D model, float height)
+    {
+        var mi = model as MeshInstance3D ?? model.FindChildren("*", nameof(MeshInstance3D), true, false).OfType<MeshInstance3D>().FirstOrDefault();
+        if (mi?.Mesh == null) return 0.45f;
+        var d = new List<float>();
+        var verts = (Vector3[])mi.Mesh.SurfaceGetArrays(0)[(int)Mesh.ArrayType.Vertex];
+        foreach (var v in verts)
+            if (v.Y > height * 0.15f && v.Y < height * 0.22f) d.Add(new Vector2(v.X, v.Z).Length());
+        if (d.Count < 4) return 0.45f;
+        d.Sort();
+        return d[d.Count / 2] * 1.05f;
+    }
     private Node3D _tilt = null!, _model = null!;
     private MeshInstance3D _notch = null!, _back = null!, _stump = null!;
     private float _ground;
@@ -35,7 +55,17 @@ public partial class StandTreeView : Node3D
         var (file, h) = Bodies[tree.Species];
         _model = GD.Load<PackedScene>("res://Assets/Vegetation/" + file).Instantiate<Node3D>();
         float scale = tree.Height / h;
-        _model.Scale = Vector3.One * scale;
+        // Scaled up to great-tree height the trunks came out 0.9–1.3 m in radius (logs 2 m thick that no lever could
+        // move). Keep the height, narrow the model sideways (at most to 55 %) so the trunk is ~0.6 m: a slender
+        // emergent, which suits mahogany and iroko, and the roots shrink with it.
+        float measured = MeasureTrunk(_model, h) * scale;
+        float target = tree.Species == SpeciesId.Ebony ? 0.42f : 0.6f;
+        float narrow = Math.Clamp(target / measured, 0.55f, 1f);
+        _model.Scale = new Vector3(scale * narrow, scale, scale * narrow);
+        TrunkRadius = Math.Clamp(measured * narrow, 0.3f, 0.8f);
+        Tree = tree with { R = TrunkRadius }; // blaze, cuts and stump on the trunk as drawn
+        // Sink the root flare a little into the ground (the scaled-up roots stood proud on slopes).
+        Position -= new Vector3(0, 0.1f * scale, 0);
         _model.RotationDegrees = new Vector3(0, tree.Id * 53, 0);
         _tilt.AddChild(_model);
         // A pale blaze cut in the bark: these are the trees worth taking (brief: "choose your trees").
@@ -44,7 +74,7 @@ public partial class StandTreeView : Node3D
         {
             Mesh = new BoxMesh { Size = new Vector3(0.35f, 0.5f, 0.05f) },
             MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(sp.Wood.R, sp.Wood.G, sp.Wood.B).Lightened(0.35f), Roughness = 0.9f },
-            Position = new Vector3(0, 1.5f, tree.R + 0.08f),
+            Position = new Vector3(0, 1.5f, Tree.R + 0.08f),
         });
         var dark = new StandardMaterial3D { AlbedoColor = new Color(sp.Wood.R, sp.Wood.G, sp.Wood.B) * 0.8f, Roughness = 0.95f };
         _notch = new MeshInstance3D { Mesh = new PrismMesh { Size = new Vector3(0.8f, 0.45f, 1) }, MaterialOverride = dark, Visible = false };
@@ -53,7 +83,7 @@ public partial class StandTreeView : Node3D
         _tilt.AddChild(_back);
         _stump = new MeshInstance3D
         {
-            Mesh = new CylinderMesh { TopRadius = tree.R, BottomRadius = tree.R * 1.25f, Height = 0.75f, Material = new StandardMaterial3D { AlbedoColor = new Color(sp.Bark.R, sp.Bark.G, sp.Bark.B), Roughness = 0.9f } },
+            Mesh = new CylinderMesh { TopRadius = Tree.R, BottomRadius = Tree.R * 1.25f, Height = 0.75f, Material = new StandardMaterial3D { AlbedoColor = new Color(sp.Bark.R, sp.Bark.G, sp.Bark.B), Roughness = 0.9f } },
             Position = new Vector3(0, 0.37f, 0), Visible = false,
         };
         AddChild(_stump);
@@ -117,7 +147,9 @@ public partial class LogView : Node3D
 
     public void Sync()
     {
-        var b = new Basis(Vector3.Up, Log.Yaw) * new Basis(Vector3.Right, MathF.PI / 2) * new Basis(Vector3.Up, Log.Roll);
+        // Local +Y (the cylinder) → the log's axis, tilted by its pitch; then its own roll about that axis.
+        // Rolling toward +perp turns the top toward +perp, which is a NEGATIVE turn about the axis (axis × up = −perp).
+        var b = new Basis(Vector3.Up, Log.Yaw) * new Basis(Vector3.Right, MathF.PI / 2 - Log.Pitch) * new Basis(Vector3.Up, -Log.Roll);
         Transform = new Transform3D(b, new Vector3(Log.X, Log.Y, Log.Z));
         Visible = Log.State != LogState.Sunk;
     }

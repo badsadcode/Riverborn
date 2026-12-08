@@ -53,7 +53,7 @@ static class RaftTests
         {
             var r = RaftAt(300);
             for (float t = 0; t < 40; t += 1 / 60f) r.Step(1 / 60f, env);
-            check($"Raft: floats downstream with the current ({river.Project(r.X, r.Z).S - 300:0} m in 40 s)", river.Project(r.X, r.Z).S > 330);
+            check($"Raft: floats downstream with the current ({river.Project(r.X, r.Z).S - 300:0} m in 40 s)", river.Project(r.X, r.Z).S > 325); // from rest, at the gentler current (DECISIONS D21)
         }
         {
             var left = RaftAt(300); var right = RaftAt(300);

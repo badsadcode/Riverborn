@@ -29,7 +29,7 @@ public partial class Main : Node3D
 	private bool _ashore, _forestDemo, _loopDemo;
 	private RaftBuilder _builder = null!;
 	private RaftPlay _raft = null!;
-	private const string CanoeHelp = "A / D or mouse buttons: stroke (alternate; hold to sweep) · S back · Q pole · E hold the bank (or go ashore at the landing) · click: mouse look · Esc: release mouse · H: hide";
+	private const string CanoeHelp = "Hold W: steady paddling (A / D steer) · or time strokes yourself: A / D or mouse buttons (alternate; hold to sweep) · S back · Q pole · E hold the bank (or go ashore at the landing) · click: mouse look · Esc: release mouse · H: hide";
 	private const string ForestHelp = "W A S D walk (Shift run) · hold and release the mouse or Space: swing the axe / heave the lever · Q axe / lever · F skids · E back into the canoe · H: hide";
 	private string? _capturePath, _shot;
 	private float _autopaddle;

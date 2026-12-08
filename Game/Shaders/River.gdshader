@@ -57,6 +57,7 @@ uniform float foam_cycle = 3.2;   // seconds per flow-map phase for foam (long: 
 uniform float foam_max = 0.6;     // at most this share of the surface is white, even in the wildest riffle
 
 uniform float refraction_strength = 0.035;
+uniform float sky_specular = 0.18;
 uniform int ssr_steps = 40;
 uniform float ssr_strength = 1.0;
 uniform float time_offset = 0.0;
@@ -399,7 +400,9 @@ void fragment() {
 	vec3 body = scatter_color * scatter_amt;
 	ALBEDO = mix(body * (1.0 - refl_w), foam_albedo, foam);
 	EMISSION = (through * (1.0 - refl_w) + ssr_col * refl_w * ssr_mask) * (1.0 - foam);
-	SPECULAR = mix(0.35 * (1.0 - ssr_mask), 0.1, foam);
+	// Riverborn: sky_specular (River had 0.35). Tom saw tree shadows lying "under" the sheen: the sky reflection isn't
+	// shadowed, so on murky water it washed the shadows out. Less of it lets the shade read.
+	SPECULAR = mix(sky_specular * (1.0 - ssr_mask), 0.1, foam);
 	// Far away, ripples smaller than a pixel widen the sun's reflection into a glittering path.
 	float far_rough = smoothstep(15.0, 450.0, dist) * 0.1;
 	ROUGHNESS = mix(mix(0.025, 0.09, rough_water) + far_rough + roughness_boost, 0.65, foam);

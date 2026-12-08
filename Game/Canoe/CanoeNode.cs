@@ -84,10 +84,11 @@ public partial class CanoeNode : Node3D
                 if (key == Key.D) Sim.Release(PaddleSide.Right);
                 return;
             }
+            bool steady = Input.IsPhysicalKeyPressed(Key.W);
             switch (key)
             {
-                case Key.A: Sim.Paddle(PaddleSide.Left); break;
-                case Key.D: Sim.Paddle(PaddleSide.Right); break;
+                case Key.A when !steady: Sim.Paddle(PaddleSide.Left); break; // with W held, A / D steer the steady stroke
+                case Key.D when !steady: Sim.Paddle(PaddleSide.Right); break;
                 case Key.S: Sim.BackPaddle(); break;
                 case Key.Q: Sim.Pole(World.Env); break;
                 case Key.E: Sim.ToggleHold(World.Env); break;
@@ -103,6 +104,11 @@ public partial class CanoeNode : Node3D
     public override void _PhysicsProcess(double delta)
     {
         if (Sim == null || Beached) return;
+        if (!Autopilot && Input.IsPhysicalKeyPressed(Key.W))
+        {
+            int steer = (Input.IsPhysicalKeyPressed(Key.A) ? -1 : 0) + (Input.IsPhysicalKeyPressed(Key.D) ? 1 : 0);
+            Sim.SteadyStroke(steer);
+        }
         Sim.Step((float)delta, World.Env);
         foreach (var ev in Sim.DrainEvents()) Event?.Invoke(ev);
     }

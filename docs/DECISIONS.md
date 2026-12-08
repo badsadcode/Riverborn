@@ -47,6 +47,22 @@ is drawn on the same line and BadWORLD moves both. Before, rafts slipped behind 
 pole off), slides along the trunk toward its tip, and after 5 s more scrapes over and is carried on. Brief: "snags:
 avoid them or get stuck for a moment".
 **D18 The chase camera stays over the water** on the river (it comes in and up rather than into the bank jungle).
+**D21 (Tom's playtest, 2026-12-08) The canoe was too weak, not the rhythm.** "I can keep the rhythm; I just move so
+slowly, my efforts are in vain." Stroke force 290 N (browser 185: cruise 3.5 m/s, was 2.75) and the current 1.0× (mid
+~1.15 m/s). Straight up the middle with a full rhythm: 137 m/min (was 85); the inside of bends stays ~1.4× better.
+**D22 Steady paddling (hold W)** so you can look around while you travel: Kito strokes by himself at an easy pace (a
+short pause between strokes, at most three rhythm pips), A / D steer. 2.98 m/s against 3.51 for hand timing.
+**D23 Foam where the current runs.** The field's foam includes 0.45 × smoothstep(0.8, 1.25 m/s) of the speed: lace
+along the main current, read from afar. The water's sky sheen is 0.18 (River's 0.35): the unshadowed sky reflection
+washed out tree shadows ("shadows under the specularity").
+**D24 The landing's ground and the great trees.** The bank model blended inner/outer banks abruptly: where one bend
+gave way to the next (the landing) a 2.4 m step ran through the clearing beside the chute, and logs rolled back over
+it. Banks and bed now blend by bend strength. The stand trees (Tom's models scaled ~2× up) had 0.9–1.3 m trunks as
+drawn but 0.4 m in the game: they are narrowed sideways (≥55 %) to a ~0.6 m trunk and the game uses the measured,
+drawn radius for reach, cuts, stump and log; the roots sink a little. Logs tilt along the ground (`LogBody.Pitch`,
+`Logs.Rest`) instead of floating over dips; the bark's roll was drawn backwards; Kito can always step out of a log or
+trunk that ends up on top of him; the lever is 2200 N·s.
+
 **D19 Paddling mid-river (Tom: "only the bank is sensible, otherwise it's annoying").** The real cause was stamina:
 every stroke drained it, so mid-river turned into a crawl within half a minute. A good stroke now costs 0.012 (was
 0.022) and a full rhythm regenerates 0.0042/s per pip, so a steady paddler holds the middle indefinitely; rushed

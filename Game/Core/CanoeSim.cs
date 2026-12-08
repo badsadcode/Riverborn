@@ -49,7 +49,8 @@ public sealed class Stroke
 public sealed class CanoeSim
 {
     public const float Length = 5.2f, Mass = 220f, Draft = 0.22f;
-    public const float StrokeForce = 185f, StrokeDur = 0.8f, PullShare = 0.7f, TimingWindow = 0.6f, SweepAfter = 0.25f;
+    // StrokeForce 290 (browser 185): Tom found the canoe too weak for the current ("my efforts are in vain").
+    public const float StrokeForce = 290f, StrokeDur = 0.8f, PullShare = 0.7f, TimingWindow = 0.6f, SweepAfter = 0.25f;
     public const float PoleDepth = 1.6f;
     private const float DragFwdQuad = 11, DragFwdLin = 8, DragSideQuad = 260, DragSideLin = 120, DragYaw = 60;
 
@@ -74,6 +75,20 @@ public sealed class CanoeSim
     public float Fatigue => 0.45f + 0.55f * Smooth01(Stamina / 0.25f);
 
     public void Paddle(PaddleSide side) => StartStroke(side, StrokeKind.Forward);
+    /// <summary>
+    /// Steady paddling (hold W): Kito keeps an even rhythm by himself so the player can look around. Call every step:
+    /// a new stroke starts as the last one ends. <paramref name="steer"/>: −1 turn left, +1 turn right (a stroke on the
+    /// other side), 0 alternate. Capped at three rhythm pips: timing strokes by hand stays a little faster.
+    /// </summary>
+    public void SteadyStroke(int steer)
+    {
+        // An easy pace: a short pause after each stroke (a paddler looking around), so hand timing keeps an edge.
+        if (Holding || Stroke != null || Idle < 0.12f) return;
+        var side = steer < 0 ? PaddleSide.Right : steer > 0 ? PaddleSide.Left : LastSide == PaddleSide.Left ? PaddleSide.Right : PaddleSide.Left;
+        Paddle(side); Release(side);
+        if (Streak > 3) Streak = 3;
+    }
+
     public void BackPaddle() => StartStroke(LastSide == PaddleSide.Left ? PaddleSide.Right : PaddleSide.Left, StrokeKind.Back);
 
     public void Pole(IWaterEnv env)
