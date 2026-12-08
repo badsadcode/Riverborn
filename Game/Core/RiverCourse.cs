@@ -295,7 +295,9 @@ public sealed class RiverCourse
         if (d <= 0) return (0, 0);
         float b = BendAt(c);
         float dmax = 3.0f + 1.8f * MathF.Abs(b) + Stage;
-        float u = c.Speed * StageSpeedFactor * 1.2f * MathF.Sqrt(MathF.Min(1, d / MathF.Max(dmax, 0.5f)));
+        // 1.15 (browser: 1.2): mid-channel strong (~1.3 m/s), workable for a steady paddler now that a good rhythm
+        // doesn't drain stamina; the inside of bends stays the clever line. Drifting leaves show where it runs fast.
+        float u = c.Speed * StageSpeedFactor * 1.15f * MathF.Sqrt(MathF.Min(1, d / MathF.Max(dmax, 0.5f)));
         u *= Noise.SmoothStep(1.0f, 0.82f, MathF.Abs(p.Eta)); // bank friction
         float fx = MathF.Sin(c.Theta) * u, fz = MathF.Cos(c.Theta) * u;
         // Secondary flow toward the outer bank in bends (the current "carries" you outward): outward is −sign(b)·L.

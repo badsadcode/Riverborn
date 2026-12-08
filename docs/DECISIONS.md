@@ -47,3 +47,10 @@ is drawn on the same line and BadWORLD moves both. Before, rafts slipped behind 
 pole off), slides along the trunk toward its tip, and after 5 s more scrapes over and is carried on. Brief: "snags:
 avoid them or get stuck for a moment".
 **D18 The chase camera stays over the water** on the river (it comes in and up rather than into the bank jungle).
+**D19 Paddling mid-river (Tom: "only the bank is sensible, otherwise it's annoying").** The real cause was stamina:
+every stroke drained it, so mid-river turned into a crawl within half a minute. A good stroke now costs 0.012 (was
+0.022) and a full rhythm regenerates 0.0042/s per pip, so a steady paddler holds the middle indefinitely; rushed
+strokes and the pole still cost 0.04. The current is 1.15× (browser 1.2×). Tests: a steady rhythm keeps its stamina,
+straight up the middle makes 85+ m a minute everywhere, the inside of bends stays ~1.6× faster.
+**D20 The current made visible.** `FlowMarkers`: 600 leaves, twigs and foam flecks (300 on Low) carried by the field's
+real flow around the player; foam likelier in fast water. Soft ovals (alpha), no shadows, no GI.

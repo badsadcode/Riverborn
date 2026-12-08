@@ -65,6 +65,7 @@ public partial class Main : Node3D
 		ulong t0 = Time.GetTicksMsec();
 		_world.Build();
 		_world.Vegetation.Density = quality == Quality.Low ? 0.5f : 1f;
+		if (quality == Quality.Low) _world.Markers.Count = 300;
 		GD.Print($"[river] course + field ({_world.Field.Nx}x{_world.Field.Nz}) in {Time.GetTicksMsec() - t0} ms, {_world.Course.Obstacles.Count} rocks and snags");
 
 		var start = RbBadWorld.ResolveStart(_world.Course);

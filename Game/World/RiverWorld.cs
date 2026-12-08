@@ -27,6 +27,8 @@ public partial class RiverWorld : Node3D
     public ShaderMaterial WaterMaterial { get; private set; } = null!;
     public ShaderMaterial TerrainMaterial { get; private set; } = null!;
     public VegetationStreamer Vegetation { get; private set; } = null!;
+    /// <summary>Leaves, twigs and foam drifting with the current around the focus.</summary>
+    public FlowMarkers Markers { get; private set; } = null!;
     public Landing Landing { get; private set; } = null!;
     /// <summary>The red-cloth pole (BadWORLD's landing marker).</summary>
     public Transform3D LandingPole { get; private set; }
@@ -87,6 +89,8 @@ public partial class RiverWorld : Node3D
         AddChild(new RiverProps(this) { Name = "Props" });
         Vegetation = new VegetationStreamer { Name = "Vegetation", World = this };
         AddChild(Vegetation);
+        Markers = new FlowMarkers { Name = "FlowMarkers", World = this };
+        AddChild(Markers);
     }
 
     /// <summary>Rocks for the water shader's pillows and hollows (field-local, up to 64).</summary>
@@ -112,6 +116,7 @@ public partial class RiverWorld : Node3D
         if (Course == null) return;
         WaterMaterial.SetShaderParameter("wave_time", (float)Time.GetTicksMsec() / 1000f);
         Vegetation.Focus = Focus;
+        Markers.Focus = Focus;
         UpdateChunks();
         UpdateFar();
     }

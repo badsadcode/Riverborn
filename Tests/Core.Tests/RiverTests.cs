@@ -189,6 +189,32 @@ static class RiverTests
                 c.ForwardSpeed is > 1.9f and < 3.2f && MathF.Abs(c.Psi) < 0.35f);
         }
         {
+            // Tom: mid-river must be hard but workable. A steady rhythm holds its stamina; mashing does not.
+            var steady = new CanoeSim();
+            Run(steady, new Still(), 120, Rhythm(0.75f));
+            check($"Canoe: a steady rhythm is sustainable (stamina {steady.Stamina:0.00} after 2 min)", steady.Stamina > 0.7f);
+        }
+        {
+            var r = new RiverCourse(7); var env = new RiverEnv(r);
+            float worst = float.MaxValue;
+            for (float s0 = 300; s0 <= 1200; s0 += 150)
+            {
+                var (px, pz) = r.PointAt(s0, 0);
+                var c = new CanoeSim(px, pz, r.At(s0).Theta + MathF.PI);
+                float tt = 0;
+                Run(c, env, 60, (t, k) =>
+                {
+                    tt = t;
+                    if (k.Stroke != null && k.Stroke.T < k.Stroke.Dur * 0.94f) return;
+                    var here = r.Project(k.X, k.Z);
+                    var (tx, tz) = r.PointAt(here.S - 12, 0); // straight up the middle
+                    SteerStroke(k, Wrap(MathF.Atan2(tx - k.X, tz - k.Z) - k.Psi), 0.08f);
+                });
+                worst = MathF.Min(worst, s0 - r.Project(c.X, c.Z).S);
+            }
+            check($"Canoe: straight up the middle is slow but workable everywhere (worst {worst:0} m in 60 s)", worst > 20);
+        }
+        {
             var good = new CanoeSim(); var mash = new CanoeSim();
             Run(good, new Still(), 20, Rhythm(0.75f));
             Run(mash, new Still(), 20, Rhythm(0.22f));
@@ -222,7 +248,8 @@ static class RiverTests
                 float want = r.At(r.Project(k.X, k.Z).S).Theta + MathF.PI;
                 SteerStroke(k, Wrap(want - k.Psi), 0.08f);
             });
-            check($"Canoe: makes headway upstream ({s0 - r.Project(c.X, c.Z).S:0} m) and tires", r.Project(c.X, c.Z).S < s0 - 10 && c.Stamina < 0.98f);
+            // (A steady rhythm no longer tires: Tom found mid-river hopeless when it did. Mashing still does, tested above.)
+            check($"Canoe: makes headway upstream ({s0 - r.Project(c.X, c.Z).S:0} m in 40 s)", r.Project(c.X, c.Z).S < s0 - 10);
         }
         foreach (ulong seed in new ulong[] { 7, 42 })
         {

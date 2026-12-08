@@ -126,7 +126,9 @@ public sealed class CanoeSim
             if (inRhythm && side != LastSide) Streak = Math.Min(4, Streak + 1);
             else if (!inRhythm) Streak = 0;
         }
-        float cost = kind == StrokeKind.Pole ? 0.04f : power < 1 ? 0.04f : 0.022f;
+        // A good stroke is cheap; rushed ones and the pole are not. With a full rhythm (4 pips) the regeneration below
+        // matches a steady stroke rate (~1.3/s), so a steady paddler can hold mid-river; mashing still exhausts.
+        float cost = kind == StrokeKind.Pole ? 0.04f : power < 1 ? 0.04f : 0.012f;
         Stamina = MathF.Max(0, Stamina - cost);
         if (Stamina < 0.2f) Events.Add(CanoeEvent.Tired);
         Stroke = new Stroke { Side = side, Kind = kind, Dur = kind == StrokeKind.Pole ? 1.1f : StrokeDur, Power = power, Held = true };
@@ -209,7 +211,7 @@ public sealed class CanoeSim
             if (Idle > 1.2f) Streak = 0;
         }
 
-        float regen = Holding ? 0.12f : Idle > 0.8f ? 0.07f : 0.005f * Streak;
+        float regen = Holding ? 0.12f : Idle > 0.8f ? 0.07f : 0.0042f * Streak;
         Stamina = MathF.Min(1, Stamina + regen * dt);
 
         VX += Fx / Mass * dt;
