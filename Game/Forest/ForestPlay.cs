@@ -103,7 +103,7 @@ public partial class ForestPlay : Node3D
         var iron = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.31f, 0.30f), Roughness = 0.45f, Metallic = 0.6f };
         // Tool space: the shaft runs along +Z from the palm; +Y is the way the fingers point.
         root.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.014f, BottomRadius = 0.016f, Height = 0.6f, Material = wood, RadialSegments = 6 }, Transform = new Transform3D(new Basis(Vector3.Right, MathF.PI / 2), new Vector3(0, 0, 0.2f)) });
-        root.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.025f, 0.13f, 0.07f), Material = iron }, Position = new Vector3(0, -0.04f, 0.47f) });
+        root.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.025f, 0.13f, 0.07f), Material = iron }, Position = new Vector3(0, 0.04f, 0.47f) }); // edge toward +Y (the way the fingers point): away from Kito
         return root;
     }
 
@@ -561,6 +561,9 @@ public partial class ForestPlay : Node3D
     }
 
     public void DemoHeave(float strain) { FindFocus(); Heave(strain); }
+
+    /// <summary>For captures: hold Kito in one moment of a clip (and stop the per-frame animation picking).</summary>
+    public void DemoPose(string clip, float time) { _strikeT = 9999; _kito.Pose(clip, time, 0); }
 
     /// <summary>For scripted tests: a log already afloat (as if rolled down the chute).</summary>
     public void DemoAddFloating(LogBody log)

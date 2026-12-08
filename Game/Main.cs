@@ -389,6 +389,8 @@ public partial class Main : Node3D
 		}
 	}
 
+	private string? Arg(string name) => OS.GetCmdlineUserArgs().FirstOrDefault(a => a.StartsWith($"--{name}="))?.Split('=', 2)[1];
+
 	private void Capture()
 	{
 		if (_captured) return;
@@ -406,6 +408,11 @@ public partial class Main : Node3D
 				_camera.LookAt(new Vector3(lx, L.Eta, lz), Vector3.Up);
 				break;
 			}
+			case "axe":
+				// Close on Kito ashore, from his right front: the axe in his hand.
+				_camera.Distance = 2.2f; _camera.OrbitPitch = -0.15f; _camera.SetYaw(_forest.Yaw + (Arg("side") == "left" ? -1 : 1) * MathF.PI / 2);
+				if (Arg("pose") is { } pose) _forest.DemoPose("AxeChop", float.Parse(pose, System.Globalization.CultureInfo.InvariantCulture));
+				break;
 			case "front":
 				_camera.Distance = 2.6f; _camera.HoldOrbit = true; _camera.OrbitYaw = 2.6f; _camera.OrbitPitch = -0.45f;
 				break;
